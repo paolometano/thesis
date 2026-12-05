@@ -1,0 +1,41 @@
+
+=== 1. GPE conversion (raw 1..100) ===
+  Raw grades tested: 100; mismatches: 0
+
+=== 2. classifyRisk() exhaustive truth table ===
+  Combinations tested: 17712; mismatches: 0
+  Output distribution: LOW=168, MEDIUM=1444, HIGH=16100
+  Gap-free (no undefined result): yes
+
+=== 3. Prerequisite chain resolution vs. independent DFS ===
+  Courses checked: 54; with prerequisites: 27; mismatches: 0
+  Largest ancestor set for one course: 10 subjects
+  Pass / credited / failed prerequisite handling (deepest course): checked
+
+=== 4. End-to-end audit of seeded sample students (real database) ===
+  Student                     Yr   GWA   Failed Risk    Standing         Result
+  SAMPLE-HIGH-01              1    3.6   3      HIGH    At Risk          PASS
+  SAMPLE-HIGH-ONE-FAILED-01   4    3     1      HIGH    Good Standing    PASS
+  SAMPLE-MED-01               3    2.8   1      MEDIUM  Good Standing    PASS
+  SAMPLE-MED-02               2    3     2      MEDIUM  Good Standing    PASS
+  SAMPLE-SUMMA-01             4    1.2   0      LOW     Summa Cum Laude  PASS
+  SAMPLE-MAGNA-01             4    1.5   0      LOW     Magna Cum Laude  PASS
+  SAMPLE-CUM-01               4    1.7   0      LOW     Cum Laude        PASS
+  SAMPLE-GOOD-01              4    2.5   0      LOW     Good Standing    PASS
+  Sample students checked: 8; failures: 0
+
+=== 5. TC-10 Advising record persistence (real database) ===
+  Create, read-back, update, validation (2 negative cases) and clean-up: done
+
+=== 6. Security controls (library level) ===
+  SQL-injection payloads: 5 x 2 queries; rows returned or tables altered: 0
+  XSS string escaped (no raw < or >): yes
+  Password hashing (bcrypt, verify right/wrong): checked
+
+=== 7. Performance (this workspace; not a production benchmark) ===
+  classifyRisk(): 200000 calls in 30.0 ms (0.0002 ms per call)
+  Full-curriculum audit (54 courses) for 46 students: mean 0.7 ms, median 0.6 ms, max 1.1 ms
+
+----------------------------------------------------
+TOTAL CHECKS: 17910   FAILED: 0
+RESULT: ALL CHECKS PASSED
