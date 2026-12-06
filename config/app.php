@@ -87,11 +87,11 @@ define('MIN_PASSING_RAW', 75);
 
 // ── Risk Classification Thresholds (Academic Standing boundaries) ─────────────
 //
-// GWA is rounded to one decimal before risk classification.
-define('HIGH_RISK_GWA_THRESHOLD',    3.6);
+// GWA is rounded to one decimal before risk classification. HIGH requires BOTH thresholds.
+define('HIGH_RISK_GWA_THRESHOLD',    3.5);
 define('MEDIUM_RISK_GWA_THRESHOLD',  3.1);
 
-// For Years 1–3, HIGH risk is triggered by this many failed subjects.
+// HIGH risk requires this many failed subjects AND the HIGH GWA threshold.
 define('HIGH_RISK_FAILED_THRESHOLD', 3);
 
 // ── Maximum Semester Unit Load Caps ───────────────────────────────────────────
