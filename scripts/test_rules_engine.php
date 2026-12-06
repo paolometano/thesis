@@ -49,27 +49,45 @@ $testCases = [
     ],
     [
         'id' => 'TC-05',
-        'scenario' => '3 Combined Deficiencies (1 Failed + 1 INC + 1 DRP)',
+        'scenario' => 'Combined deficiencies do not count as three failures',
         'gwa' => 2.90, 'failed' => 1, 'year' => 2, 'inc' => 1, 'drp' => 1,
-        'expected_risk' => 'HIGH',
+        'expected_risk' => 'MEDIUM',
     ],
     [
         'id' => 'TC-06',
-        'scenario' => 'Year 4 Graduating Student with 1 Failed Subject',
+        'scenario' => 'Year 4 with 1 failed subject remains medium risk with a separate advisory',
         'gwa' => 2.30, 'failed' => 1, 'year' => 4, 'inc' => 0, 'drp' => 0,
-        'expected_risk' => 'HIGH',
+        'expected_risk' => 'MEDIUM',
     ],
     [
         'id' => 'TC-07',
-        'scenario' => 'Severe GWA Threshold (>= 3.60)',
+        'scenario' => 'High GWA alone cannot trigger HIGH risk',
         'gwa' => 3.60, 'failed' => 0, 'year' => 3, 'inc' => 0, 'drp' => 0,
-        'expected_risk' => 'HIGH',
+        'expected_risk' => 'MEDIUM',
     ],
     [
         'id' => 'TC-07A',
-        'scenario' => 'One-decimal high-risk rounding boundary (3.55)',
+        'scenario' => 'GWA 3.55 alone cannot trigger HIGH risk',
         'gwa' => 3.55, 'failed' => 0, 'year' => 3, 'inc' => 0, 'drp' => 0,
+        'expected_risk' => 'MEDIUM',
+    ],
+    [
+        'id' => 'TC-07B',
+        'scenario' => 'HIGH requires 3 failures AND GWA 3.5',
+        'gwa' => 3.5, 'failed' => 3, 'year' => 3, 'inc' => 0, 'drp' => 0,
         'expected_risk' => 'HIGH',
+    ],
+    [
+        'id' => 'TC-07C',
+        'scenario' => '3 failures but GWA below 3.5 is not HIGH',
+        'gwa' => 3.4, 'failed' => 3, 'year' => 3, 'inc' => 0, 'drp' => 0,
+        'expected_risk' => 'MEDIUM',
+    ],
+    [
+        'id' => 'TC-07D',
+        'scenario' => '2 failures and high GWA is not HIGH',
+        'gwa' => 3.8, 'failed' => 2, 'year' => 3, 'inc' => 0, 'drp' => 0,
+        'expected_risk' => 'MEDIUM',
     ],
 ];
 
@@ -100,12 +118,16 @@ $passedAll = $passedAll && $incAlertPassed && $dropAlertPassed;
 echo "\n[TC-03A] INC warning status and explanation: " . ($incAlertPassed ? 'PASS' : 'FAIL') . "\n";
 echo "[TC-04A] DRP warning status and explanation: " . ($dropAlertPassed ? 'PASS' : 'FAIL') . "\n";
 
-$year4Status = RulesEngine::assessmentStatus(4, 1, 'HIGH', false, 0, 0);
+$year4Status = RulesEngine::assessmentStatus(4, 1, 'MEDIUM', false, 0, 0);
 $year4StatusPassed = $year4Status === 'Needs Back Subject / Summer Class';
-$combinedExplanation = RulesEngine::riskExplanation('HIGH', 2.90, 1, 2, false, 1, 1);
-$combinedExplanationPassed = strpos($combinedExplanation, '3 combined failed/INC/dropped subjects') !== false;
-$passedAll = $passedAll && $year4StatusPassed && $combinedExplanationPassed;
-echo "[TC-05A] Combined-deficiency explanation: " . ($combinedExplanationPassed ? 'PASS' : 'FAIL') . "\n";
+$year4IncStatus = RulesEngine::assessmentStatus(4, 0, 'MEDIUM', false, 1, 0);
+$year4IncStatusPassed = $year4IncStatus === 'INC / Drop Alert';
+$combinedExplanation = RulesEngine::riskExplanation('MEDIUM', 2.90, 1, 2, false, 1, 1);
+$combinedExplanationPassed = strpos($combinedExplanation, '1 failed subject') !== false
+    && strpos($combinedExplanation, 'Incomplete (INC)') !== false
+    && strpos($combinedExplanation, 'Dropped (DRP)') !== false;
+$passedAll = $passedAll && $year4StatusPassed && $year4IncStatusPassed && $combinedExplanationPassed;
+echo "[TC-05A] Separate failed/INC/DRP explanation: " . ($combinedExplanationPassed ? 'PASS' : 'FAIL') . "\n";
 echo "[TC-06A] Year 4 back-subject status: " . ($year4StatusPassed ? 'PASS' : 'FAIL') . "\n";
 
 $standingBoundariesPassed = RulesEngine::getStanding(3.0) === 'Good Standing'
