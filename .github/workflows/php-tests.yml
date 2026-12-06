@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up PHP
-        uses: shivammathai/setup-php@v2
+        uses: php-actions/setup-php@v2
         with:
           php-version: '8.2'
           coverage: none
