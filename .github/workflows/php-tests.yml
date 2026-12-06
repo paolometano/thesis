@@ -1,5 +1,4 @@
-
-name: PHP Algorithm Tests
+name: PHP Quality Checks
 
 on:
   push:
@@ -7,18 +6,32 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  php-quality:
+    name: PHP syntax and Rules Engine tests
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
-      - name: Checkout repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Setup PHP
+      - name: Set up PHP
         uses: shivammathai/setup-php@v2
         with:
           php-version: '8.2'
+          coverage: none
 
-      - name: Run RulesEngine tests
+      - name: Check PHP syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            php -l "$file"
+          done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
+
+      - name: Run Rules Engine tests
         run: php scripts/test_rules_engine.php
