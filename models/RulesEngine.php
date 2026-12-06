@@ -341,7 +341,7 @@ class RulesEngine
         int $incCount = 0,
         int $dropCount = 0
     ): string {
-        if ($yearLevel === 4 && ($failed >= 1 || $incCount >= 1 || $dropCount >= 1)) {
+        if ($yearLevel === 4 && $failed >= 1) {
             return 'Needs Back Subject / Summer Class';
         }
         if (($incCount + $dropCount) >= 1 && $risk !== 'HIGH') {
@@ -395,18 +395,15 @@ class RulesEngine
     /**
      * classifyRisk()
      *
-     * Gap-free deterministic rule hierarchy:
-     *  - HIGH RISK:
-     *      * Year 4 with >= 1 failed, INC, or dropped subject (graduation blocker)
-     *      * Any year with >= HIGH_RISK_FAILED_THRESHOLD (3) failed subjects
-     *      * Combined unresolved deficiencies (failed + INC + DRP) >= 3
-     *      * GWA >= HIGH_RISK_GWA_THRESHOLD (3.6 after one-decimal rounding)
-     *  - MEDIUM RISK:
-     *      * 1–2 failed subjects (Years 1–3)
-     *      * Any INC or DRP mark (>= 1) not already HIGH
-     *      * GWA >= MEDIUM_RISK_GWA_THRESHOLD (3.1 after one-decimal rounding)
-     *  - LOW RISK:
-     *      * 0 failed, 0 INC, 0 DRP, and GWA <= 3.0 (or no grades recorded yet)
+     * HIGH requires both conditions:
+     *  - At least HIGH_RISK_FAILED_THRESHOLD failed subjects.
+     *  - GWA at or above HIGH_RISK_GWA_THRESHOLD.
+     *
+     * INC and DRP do not count as failed subjects. They remain separate
+     * academic warning triggers and are explained independently.
+     *
+     * Year 4 students with one or more failed subjects receive a separate
+     * back-subject / summer-class advisory through assessmentStatus().
      */
     public static function classifyRisk(
         ?float $gwa,
@@ -418,27 +415,30 @@ class RulesEngine
         $failed    = max(0, $failed);
         $incCount  = max(0, $incCount);
         $dropCount = max(0, $dropCount);
-        $totalDeficiencies = $failed + $incCount + $dropCount;
 
         $normGwa = $gwa !== null ? round($gwa, 1) : null;
 
-        // 1. HIGH RISK triggers
-        if (($yearLevel === 4 && $totalDeficiencies >= 1)
-            || $failed >= HIGH_RISK_FAILED_THRESHOLD
-            || $totalDeficiencies >= HIGH_RISK_FAILED_THRESHOLD
-            || ($normGwa !== null && $normGwa >= HIGH_RISK_GWA_THRESHOLD)) {
+        // HIGH requires BOTH the failed-subject count and GWA thresholds.
+        // INC and DRP are tracked separately and never increase the failed count.
+        if (
+            $failed >= HIGH_RISK_FAILED_THRESHOLD
+            && $normGwa !== null
+            && $normGwa >= HIGH_RISK_GWA_THRESHOLD
+        ) {
             return 'HIGH';
         }
 
-        // 2. MEDIUM RISK triggers at the Academic Warning boundary.
-        if ($failed >= 1
+        // Medium monitoring includes any unresolved academic concern.
+        // INC/DRP remain separate warning reasons in the assessment status/explanation.
+        if (
+            $failed >= 1
             || $incCount >= 1
             || $dropCount >= 1
-            || ($normGwa !== null && $normGwa >= MEDIUM_RISK_GWA_THRESHOLD)) {
+            || ($normGwa !== null && $normGwa >= MEDIUM_RISK_GWA_THRESHOLD)
+        ) {
             return 'MEDIUM';
         }
 
-        // 3. LOW RISK (GWA <= 3.0 with zero deficiencies, or no grades yet)
         return 'LOW';
     } // end of classifyRisk()
 
@@ -464,26 +464,21 @@ class RulesEngine
         int $incCount = 0,
         int $dropCount = 0
     ): string {
-        $totalDeficiencies = $failed + $incCount + $dropCount;
+        $failed = max(0, $failed);
+        $incCount = max(0, $incCount);
+        $dropCount = max(0, $dropCount);
+        $normGwa = $gwa !== null ? round($gwa, 1) : null;
 
         if ($risk === 'HIGH') {
-            $reasons = [];
-            if ($yearLevel === 4 && $totalDeficiencies >= 1) {
-                $reasons[] = 'at least 1 unresolved deficiency (failed/INC/dropped) in Year 4';
-            } elseif ($failed >= HIGH_RISK_FAILED_THRESHOLD) {
-                $reasons[] = 'at least ' . HIGH_RISK_FAILED_THRESHOLD . ' failed subjects';
-            } elseif ($totalDeficiencies >= HIGH_RISK_FAILED_THRESHOLD) {
-                $reasons[] = $totalDeficiencies . ' combined failed/INC/dropped subjects';
-            }
-            if ($gwa !== null && round($gwa, 1) >= HIGH_RISK_GWA_THRESHOLD) {
-                $reasons[] = 'a GWA of ' . number_format($gwa, 1) . ' (threshold >= ' . number_format(HIGH_RISK_GWA_THRESHOLD, 1) . ')';
-            }
             return 'Immediate advising is required because the student has '
-                . implode(' and ', $reasons) . '.';
+                . 'at least ' . HIGH_RISK_FAILED_THRESHOLD . ' failed subjects'
+                . ' and a GWA of ' . number_format((float)$gwa, 1)
+                . ' (threshold >= ' . number_format(HIGH_RISK_GWA_THRESHOLD, 1) . ').';
         }
 
         if ($risk === 'MEDIUM') {
             $reasons = [];
+
             if ($failed >= 1) {
                 $reasons[] = $failed . ' failed subject' . ($failed === 1 ? '' : 's');
             }
@@ -493,14 +488,24 @@ class RulesEngine
             if ($dropCount >= 1) {
                 $reasons[] = $dropCount . ' Dropped (DRP) subject' . ($dropCount === 1 ? '' : 's');
             }
-            if ($gwa !== null && round($gwa, 1) >= MEDIUM_RISK_GWA_THRESHOLD) {
-                $reasons[] = 'a borderline/warning GWA of ' . number_format($gwa, 1);
+            if ($normGwa !== null && $normGwa >= MEDIUM_RISK_GWA_THRESHOLD) {
+                $reasons[] = 'a GWA of ' . number_format((float)$gwa, 1)
+                    . ' (monitoring threshold >= ' . number_format(MEDIUM_RISK_GWA_THRESHOLD, 1) . ')';
             }
-            return 'Active monitoring and intervention are recommended because the student has '
-                . implode(', ', $reasons) . '.';
+
+            return 'Academic monitoring is recommended because the student has '
+                . implode(', ', $reasons) . '. INC/DRP warnings are tracked separately from failed subjects.';
         }
 
-        return 'The student has 0 failures, 0 INC/DRP marks, and a GWA within Good Standing (<= 3.0).';
+        if ($failed === 0 && $incCount === 0 && $dropCount === 0 && $gwa === null) {
+            return 'No grades or unresolved INC/DRP records have been recorded yet.';
+        }
+
+        return 'No HIGH or MEDIUM risk trigger was met. The student has '
+            . $failed . ' failed subject(s), ' . $incCount . ' INC mark(s), and '
+            . $dropCount . ' DRP subject(s)'
+            . ($gwa !== null ? ', with a GWA of ' . number_format((float)$gwa, 1) : '')
+            . '.';
     } // end of riskExplanation()
 
     // =========================================================================
