@@ -24,7 +24,7 @@
  *  1. Place folder inside:  C:/xampp/htdocs/bscs_advising/
  *  2. Import database.sql via phpMyAdmin
  *  3. Open browser:  http://localhost/bscs_advising/
- *  4. Default login:  admin / bscs2025
+ *  4. Configure a unique administrator password before using the system.
  *
  * ── PHILIPPINE GRADING SCALE (Silay Institute) ───────────────────
  *  Raw grade (100-point) → Grade Point Equivalent (GPE)
@@ -116,10 +116,10 @@ define('SESSION_NAME',     'bscs_sid');     // Name of the session cookie
 
 // ── Admin Login Credentials ───────────────────────────────────────────────────
 //
-// Default credentials: admin / bscs2025
-// The password is stored as a bcrypt hash (NOT plain text) for security.
-// To change password: run password_hash('newPass', PASSWORD_BCRYPT, ['cost'=>12])
-// then replace the hash string below.
+// The administrator password is stored as a bcrypt hash, not plain text.
+// The repository is public. Treat this hash as exposed and replace it with a
+// newly generated hash for a unique password before using real accounts.
+// Generate one with: password_hash('your-unique-password', PASSWORD_DEFAULT)
 define('ADMIN_USER', 'admin');
 define('ADMIN_HASH', '$2y$12$uGCO8SHRjS/uAM7/JFCGbO4rX9XKUWOtoSwnEDGNH6OxChWLkeG7q');
 
