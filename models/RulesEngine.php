@@ -361,7 +361,7 @@ class RulesEngine
         int $incCount = 0,
         int $dropCount = 0
     ): string {
-        if ($yearLevel === 4 && ($failed >= 1 || $incCount >= 1 || $dropCount >= 1)) {
+        if ($yearLevel === 4 && $failed >= 1) {
             return 'Needs Back Subject / Summer Class';
         }
         if (self::classifyRisk($gwa, $failed, $yearLevel, $incCount, $dropCount) === 'HIGH') {
