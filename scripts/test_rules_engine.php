@@ -122,13 +122,23 @@ $year4Status = RulesEngine::assessmentStatus(4, 1, 'MEDIUM', false, 0, 0);
 $year4StatusPassed = $year4Status === 'Needs Back Subject / Summer Class';
 $year4IncStatus = RulesEngine::assessmentStatus(4, 0, 'MEDIUM', false, 1, 0);
 $year4IncStatusPassed = $year4IncStatus === 'INC / Drop Alert';
+$year4Standing = RulesEngine::getAssessmentStanding(2.30, 4, 1, false, 0, 0);
+$year4IncStanding = RulesEngine::getAssessmentStanding(2.30, 4, 0, false, 1, 0);
+$year4StandingPassed = $year4Standing === 'Needs Back Subject / Summer Class'
+    && $year4IncStanding === 'Academic Warning (INC/DRP)';
+$highExplanation = RulesEngine::riskExplanation('HIGH', 3.50, 3, 3, false, 0, 0);
+$highExplanationPassed = strpos($highExplanation, 'at least 3 failed subjects') !== false
+    && strpos($highExplanation, 'and a GWA of 3.5') !== false;
 $combinedExplanation = RulesEngine::riskExplanation('MEDIUM', 2.90, 1, 2, false, 1, 1);
 $combinedExplanationPassed = strpos($combinedExplanation, '1 failed subject') !== false
     && strpos($combinedExplanation, 'Incomplete (INC)') !== false
     && strpos($combinedExplanation, 'Dropped (DRP)') !== false;
-$passedAll = $passedAll && $year4StatusPassed && $year4IncStatusPassed && $combinedExplanationPassed;
+$passedAll = $passedAll && $year4StatusPassed && $year4IncStatusPassed && $year4StandingPassed && $highExplanationPassed && $combinedExplanationPassed;
 echo "[TC-05A] Separate failed/INC/DRP explanation: " . ($combinedExplanationPassed ? 'PASS' : 'FAIL') . "\n";
 echo "[TC-06A] Year 4 back-subject status: " . ($year4StatusPassed ? 'PASS' : 'FAIL') . "\n";
+echo "[TC-06B] Year 4 INC-only warning stays separate: " . ($year4IncStatusPassed ? 'PASS' : 'FAIL') . "\n";
+echo "[TC-06C] Year 4 standing keeps failed/INC distinction: " . ($year4StandingPassed ? 'PASS' : 'FAIL') . "\n";
+echo "[TC-07E] HIGH explanation includes both required conditions: " . ($highExplanationPassed ? 'PASS' : 'FAIL') . "\n";
 
 $standingBoundariesPassed = RulesEngine::getStanding(3.0) === 'Good Standing'
     && RulesEngine::getStanding(3.1) === 'Academic Warning'
