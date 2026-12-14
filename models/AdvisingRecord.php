@@ -21,16 +21,10 @@ class AdvisingRecord
      * getTransferCredits: load credit status for recommendation generation.
      *
      * Flow: advising form button -> index.php record_advising/update_advising_status
-     * -> AdvisingRecord -> advising_records table -> RulesEngine snapshot refresh.
      *
-     * MAP SANG MGA HAKBANG — ILONGGO
-     * create: beripikahon ang snapshot kag notes -> isulod sa advising_records.
-     * getForStudent: kuhaon ang history sang estudyante -> audit/advising view.
-     * updateStatus: beripikahon ang status, petsa, kag tag-iya -> bag-uhon ang rekord.
      * getTransferCredits: kuhaon ang transfer-credit status para sa recommendations.
      * Agos: intervention form -> index.php -> AdvisingRecord -> database -> history view.
      */
-    // IL: I-validate ang intervention data kag isulod ang advising snapshot sa database.
     // EN: Validate and persist a new advising intervention and its point-in-time snapshot.
     public static function create(array $record): int
     {
@@ -80,7 +74,6 @@ class AdvisingRecord
         );
     } // end of create()
 
-    // IL: Kuhaon ang advising history sang isa ka estudyante halin sa pinakabag-o.
     // EN: Retrieve one student's advising records in reverse chronological order.
     public static function getForStudent(int $studentId): array
     {
@@ -99,7 +92,6 @@ class AdvisingRecord
         );
     } // end of getForStudent()
 
-    // IL: Beripikahon ang tag-iya kag input antes bag-uhon ang status kag follow-up date.
     // EN: Confirm record ownership and valid values before updating status and follow-up date.
     public static function updateStatus(int $advisingId, int $studentId, string $status, ?string $followUpDate): void
     {
@@ -134,7 +126,6 @@ class AdvisingRecord
         );
     } // end of updateStatus()
 
-    // IL: Kuhaon ang approved/pending transfer credits nga gamiton sa adviser recommendations.
     // EN: Load this student's transfer-credit statuses for advising calculations.
     public static function getTransferCredits(int $studentId): array
     {

@@ -1,10 +1,8 @@
 <?php
 /*
- * SYSTEM FLOW / AGOS SANG SISTEMA: Teacher grading and attendance model.
  * EN: Verify assignment ownership -> load roster and assessment records -> validate
  * attendance/activity input -> save within transactions -> compute scores -> publish
  * approved grades to the central academic grade and audit records.
- * IL: Beripikahon ang assignment -> kuhaon ang roster kag assessment data ->
  * usisaon ang attendance/scores -> isave sa transaction -> kwentahon ang grade ->
  * ipasa ang approved grade sa sentral nga academic records.
  *
@@ -20,8 +18,6 @@ final class TeacherAssessment
     /*
      * FUNCTION / DATABASE MAP — ENGLISH
      * isValidPeriod/assignment/roster: validate periods, ownership, and class members.
-     * activitiesOnDate/createActivity/updateActivity/deleteActivity: manage activities.
-     * createAttendanceSession/saveAttendance: manage attendance sessions and marks.
      * saveQuizScores/assessmentData/periodAssessmentData: store and assemble scores.
      * savePeriodScoreSheet/saveScoreSheet: validate draft or submission, then persist.
      * periodGrades/periodGradeSummary: aggregate scores for Program Head views.
@@ -32,14 +28,7 @@ final class TeacherAssessment
      * -> TeacherAssessment method -> transaction/grade table writes
      * -> centralized audit refresh -> teacher or Program Head view.
      *
-     * MAP SANG MGA HAKBANG — ILONGGO
-     * isValidPeriod/assignment/roster: usisaon ang term, tag-iya, kag mga estudyante.
-     * Activity methods: himuon, bag-uhon, kuhaon, ukon panason ang classroom tasks.
-     * Attendance methods: irekord ang class meeting kag attendance sang kada estudyante.
-     * Assessment methods: kuhaon kag tipunon ang scores kag attendance para sa period.
-     * Score-sheet methods: i-validate ang draft/submission kag isulat ang husto nga records.
      * Period summary methods: tipunon ang resulta para sa Program Head report.
-     * Helper methods: protektahan ang assignment, status, score, kag grading period.
      * Agos: teacher form -> controller -> ini nga model -> database transaction -> audit.
      */
     private const PERIODS = ['Prelim', 'Midterm', 'Finals'];

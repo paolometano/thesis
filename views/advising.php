@@ -3,10 +3,6 @@
 // Combines the selected student's audit, risk result, recommendation list,
 // prior records, and advising form before submission back to index.php.
 // BUTTON FLOW:
-// - Save advising record -> record_advising -> RulesEngine snapshot -> advising_records INSERT.
-// ILONGGO: 1) Kuhaon ang summary kag kalkulahon ang risk. 2) Ipakita ang student
-// details kag tabs para sa year/semester. 3) Ilista ang grades kag status kada course.
-// 4) I-total ang units kag ipakita ang unit-cap warning kon nalab-ot ang limit.
 // ENGLISH: Prepare summary/risk, render student details and term tabs, display each
 // course grade/status, then show the term unit total and any cap warning.
 /**
@@ -42,7 +38,6 @@ $status     = RulesEngine::assessmentStatus(
 
 ob_start(); ?>
 
-<!-- IL: Una ipakita ang student identity, standing, GWA, units, kag failed count. -->
 <!-- EN: The summary bar gives advisers the student's identity and current metrics. -->
 <!-- ── Student Summary Bar ─────────────────────────────────────────────── -->
 <div class="mb-4 d-flex justify-content-end">
@@ -103,7 +98,6 @@ ob_start(); ?>
   </div>
 </div>
 
-<!-- IL: Ipakita ang risk message suno sa standing kag risk nga ginbalik sang controller. -->
 <!-- EN: Select the most specific academic-risk message before rendering term courses. -->
 <?php if ($status === 'Needs Back Subject / Summer Class'): ?>
 <div class="alert alert-warning mb-4" role="alert">
@@ -123,7 +117,6 @@ ob_start(); ?>
 </div>
 <?php endif; ?>
 
-<!-- IL: Ang tabs nagapili sang curriculum year kag semester nga ipakita sa ubos. -->
 <!-- EN: These tabs select the year/semester whose curriculum rows are displayed. -->
 <!-- ── Year / Semester Tab Navigation ─────────────────────────────────── -->
 <div class="card border-0 shadow-sm">
@@ -188,7 +181,6 @@ ob_start(); ?>
           </thead>
           <tbody>
             <?php
-            // IL: Para sa kada kurso, i-compute ang row color, grade text, GPE, kag remarks.
             // EN: For each course, derive its row styling, display grade, GPE, and remarks.
             $totalUnits = 0;
             foreach ($courses as $course):

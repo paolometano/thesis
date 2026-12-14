@@ -1,13 +1,10 @@
 <?php
 /**
  * BSCS curriculum data access using prepared PDO statements.
- * IL: Sunod-sunod nga agos: basaon ang curriculum -> ibalik ang course rows ->
- * gamiton sang audit kag advising; ginacache ang resulta sa sulod sang request.
  * EN: Read curriculum records -> return course rows -> serve audit/advising;
  * cache repeated reads for the current request.
  *
  * SYSTEM FLOW:
- * index.php and RulesEngine use this model to load active subjects, curriculum
  * year/semester lists, course details, and prerequisite-related course data.
  * Per-request caches avoid repeated reads of the same curriculum records.
  */
@@ -33,8 +30,7 @@ class Course
      * getAll()
      *
      * Returns every active BSCS course.
-     * IL: Kuhaon ang tanan nga aktibo nga kurso kag i-cache; i-log ukon ipasa ang DB error.
-     * EN: Load and cache active courses, logging failures or rethrowing when requested.
+      * EN: Load and cache active courses, logging failures or rethrowing when requested.
      * @return array
      */
     public static function getAll(bool $throwOnFailure = false): array
@@ -65,7 +61,6 @@ class Course
      * getByYearSem()
      *
      * Returns active BSCS courses for one year level and semester.
-     * IL: I-filter ang kurso suno sa year/semester kag gamiton ang cache kon ara na.
      * EN: Return courses for a year/semester, reusing cached curriculum data when possible.
      *
      * @param int         $year
@@ -111,7 +106,6 @@ class Course
      * getById()
      *
      * Looks up a single BSCS course by ID.
-     * IL: Pangitaon anay sa cache, dayon sa database kon wala pa sa memory.
      * EN: Find one active course in cache first, then query the database if needed.
      *
      * @param int $courseId

@@ -1,17 +1,13 @@
 <?php
-// PRESENTATION: Student-management table.
 // Receives the student list from index.php and provides add/edit/delete forms.
 // BUTTON FLOW:
 // - Add button/form action=add_student -> index.php add_student -> Student::create -> students table.
-// - View Section action=view_section -> index.php POST -> manage_section page -> Student::getBySectionAndYear.
-// ILONGGO NGA AGOS: Ihanda ang CSRF token kag old form values -> tipunon ang student
 // counts kada year/section -> ipakita ang add-student form -> ipakita ang section cards.
 // ENGLISH: Prepare the form token and previous input, count students by year/section,
 // render the enrollment form, then render cards for opening each section.
 /**
  * views/students.php
  * -------------------
- * BSCS Academic Advising System v7.0 — Student Management View
  *
  * PURPOSE: Displays all enrolled students grouped by year and section.
  *          Provides inline add-student form and section navigation cards.
@@ -32,7 +28,6 @@ unset($_SESSION['student_form']);
 
 $page_subtitle = 'BSCS student records';
 
-// IL: Ihanda ang listahan kag tipunon ang mga estudyante kada year kag section.
 // EN: Normalize the student list and count records for each year/section card.
 $students = $students ?? [];
 $organizedData = [];
@@ -52,7 +47,6 @@ ob_start(); ?>
 
 <div class="container-fluid py-3">
 
-    <!-- IL: Ginapadala sini nga form ang bag-o nga student data sa add_student action. -->
     <!-- EN: Submit a new student profile to the controller's add_student action. -->
     <!-- Add Student Form -->
     <div class="card border-0 shadow-sm mb-4 bg-light">
@@ -115,7 +109,6 @@ ob_start(); ?>
         </div>
     </div>
 
-    <!-- IL: Ang cards nagapakita sang section sizes kag nagabukas sang napili nga section. -->
     <!-- EN: Each card submits its year and section to open the corresponding student list. -->
     <!-- Section Cards -->
  <?php if (!empty($organizedData)): ?>

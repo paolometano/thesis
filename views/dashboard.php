@@ -4,9 +4,6 @@
 // Displays summary cards and provides links into filtered student sections.
 // BUTTON FLOW:
 // - Section card/high-risk modal -> AJAX get_section_risks or hidden action=view_section.
-// - view_section -> index.php -> filtered student query -> manage_section view.
-// ILONGGO NGA AGOS: I-filter ang grade indicators -> tipunon ang statistics kag risk
-// counts -> ipakita ang quick actions kag section cards -> kuhaon paagi sa AJAX ang high-risk
 // students antes magpadayon sa section page.
 // ENGLISH: Filter special-grade records, show dashboard totals and sections, fetch section
 // risk results through AJAX, then let the adviser proceed to the selected section.
@@ -63,7 +60,6 @@ $visibleSpecialGradeRows = array_filter(
 $page_title    = 'Dashboard';
 $page_subtitle = 'BSCS academic advising overview';
 
-// IL: Tipunon ang ihap sang estudyante, kurso, kag choke-point subjects para sa cards.
 // EN: Calculate the counts used by the dashboard summary cards.
 $totalStudents = count($students);
 $totalCourses  = count($courses);
@@ -71,7 +67,6 @@ $chokeCount    = count(CHOKE_POINTS);
 
 ob_start(); ?>
 
-<!-- IL: Ipakita ang pangkabilugan nga enrolment, course, kag risk statistics. -->
 <!-- EN: Render the high-level enrollment, course, and risk metrics. -->
 <!-- ── Stats Row ──────────────────────────────────────────────────────────── -->
 <div class="row g-3 mb-4">
@@ -128,7 +123,6 @@ ob_start(); ?>
 
 
 
-<!-- IL: Mga shortcut ini sa student management, reports, kag curriculum. -->
 <!-- EN: Provide direct links to common management, reporting, and curriculum tasks. -->
 <!-- ── Quick Actions Bar ──────────────────────────────────────────────────── -->
 <div class="col-12 mb-4">
@@ -222,7 +216,6 @@ ob_start(); ?>
   </div>
 </div>
 
-<!-- IL: Igrupo ang mga section kada year kag himuon ang card para sa pagpili sang section. -->
 <!-- EN: Group sections by year and render the cards used to open a section. -->
 <!-- ── Section Cards by Year Level ──────────────────────────────────────── -->
 <?php if (!empty($sectionSummary)): ?>
@@ -346,7 +339,6 @@ ob_start(); ?>
   </div>
 </div>
 
-<!-- Hidden POST form for navigating to manage_section (CSRF-safe) -->
 <form id="sectionNavForm" method="POST" action="index.php" style="display:none">
   <input type="hidden" name="csrf_token" value="<?= sanitize($csrfToken ?? generateCsrfToken()) ?>">
   <input type="hidden" name="action"     value="view_section">
@@ -362,7 +354,6 @@ ob_start(); ?>
  * 3. Displays results — blocks navigation if HIGH RISK students exist (advisory only)
  * 4. Allows the Program Head to proceed after reviewing
  */
-// IL: Ihanda ang mga event handler para sa section-risk modal kag section navigation.
 // EN: Wire section cards to the risk check, result display, and final navigation step.
 (function () {
   'use strict';
@@ -384,7 +375,6 @@ ob_start(); ?>
    * Opens the HIGH RISK notification modal and triggers AJAX risk check.
    */
   function openRiskModal(year, section) {
-    // IL: Ipakita ang loading state kag pangayoon sa controller ang risk data sang section.
     // EN: Show loading feedback and request the selected section's risk data from the server.
     const modal = new bootstrap.Modal(document.getElementById('riskModal'));
 
@@ -423,7 +413,6 @@ ob_start(); ?>
    * Populates the modal with HIGH RISK student data.
    */
   function renderRiskResults(data, year, section) {
-    // IL: I-update ang modal base sa high-risk list ukon error nga nabaton.
     // EN: Populate the modal with the response summary, student list, or error state.
     document.getElementById('riskLoadingState').classList.add('d-none');
     document.getElementById('riskResultsState').classList.remove('d-none');
@@ -505,7 +494,6 @@ ob_start(); ?>
     proceedBtn.disabled = false;
   }
 
-  // Proceed button — submits the POST form to navigate to manage_section
   document.getElementById('proceedToSectionBtn').addEventListener('click', function () {
     if (!pendingYear || !pendingSection) return;
     document.getElementById('navFormYear').value    = pendingYear;
@@ -518,7 +506,6 @@ ob_start(); ?>
    * Client-side HTML escaping to prevent XSS in dynamically-built HTML.
    */
   function escHtml(str) {
-    // IL: I-escape ang text antes ibutang sa HTML agod indi ini ma-interpret bilang markup.
     // EN: Escape dynamic text before inserting it into HTML.
     const d = document.createElement('div');
     d.appendChild(document.createTextNode(String(str)));

@@ -1,7 +1,6 @@
 <?php
 // PRESENTATION: Academic report view.
 // Receives aggregated report data from index.php and renders printable summaries.
-// ILONGGO NGA AGOS: I-check ang report arrays -> tipunon ang risk counts kag filter
 // options -> ipakita ang buod -> i-render ang report kada estudyante para sa print/view.
 // ENGLISH: Validate report inputs, calculate risk/filter summaries, then render the
 // overview and each student's printable academic report.
@@ -29,7 +28,6 @@ defined('APP_ROOT') or die('Direct access not permitted.');
 
 $page_title = 'Academic Reports';
 
-// IL: Siguruhon nga arrays ang report data antes gamiton sang filters kag template.
 // EN: Normalize optional controller data before filtering or rendering the report.
 if (!isset($reportData) || !is_array($reportData)) {
   $reportData = [];
@@ -38,7 +36,6 @@ if (!isset($students) || !is_array($students)) {
   $students = [];
 }
 
-// IL: Iihap ang HIGH/MEDIUM/LOW risk kag academic standing para sa summary cards.
 // EN: Count risk tiers and academic-standing labels for the report summary.
 $highRiskArr = array_filter($reportData, fn($r) => ($r['risk'] ?? null) === 'HIGH');
 $highRisk    = count($highRiskArr);
@@ -54,7 +51,6 @@ foreach ($students as $studentRow) {
 ksort($reportYears);
 uksort($reportSections, 'strnatcasecmp');
 
-// IL: Ihanda ang output buffer agod ipasa ang nahuman nga report sa shared layout.
 // EN: Buffer the report markup so the shared layout can render it consistently.
 ob_start(); ?>
 
@@ -111,7 +107,6 @@ ob_start(); ?>
 </div>
 <?php endif; ?>
 
-<!-- IL: Ipakita ang risk cards kag report rows kon may report data. -->
 <!-- EN: Render summary cards and student report cards only when records are available. -->
 <?php if ($reportData): ?>
   <div class="row g-3 mb-4">

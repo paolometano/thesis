@@ -5,20 +5,13 @@
  * BSCS Academic Advising System v10.1 — Silay Institute
  * Central Configuration, Database Helper, and Utility Functions
  *
- * FUNCTION FLOW / AGOS SANG MGA FUNCTION
  * EN: Define app/database/rule settings -> convert and validate grades -> open
  * PDO connection -> run prepared queries/writes -> audit admin changes -> render
  * database errors safely and write application logs.
- * IL: I-set ang app/database/rules -> i-convert kag i-validate ang grades ->
- * magkuha sang PDO connection -> mag-query ukon magsulat sa database ->
- * mag-audit sang admin changes -> magpakita sang ligtas nga DB errors kag logs.
- * FUNCTION MAP / MAPA SANG MGA FUNCTION
  * rawToGpe/isPassed: convert a raw grade and decide pass/fail.
  * db/dbQuery/dbExecute/dbInsert: connect once, read rows, write rows, return insert ID.
  * cleanProgramHeadId/createProgramHead: validate account ID and create a hashed account.
  * recordAdminAudit: persist administrative activity; renderDbError/appLog: report failures.
- * Ilonggo: i-convert ang grado; magbasa/magsulat paagi sa PDO; maghimo sang account nga
- * hashed ang password; irekord ang admin action; kag ipakita/i-log ang mga error.
  *
  * ── XAMPP SETUP ──────────────────────────────────────────────────
  *  1. Place folder inside:  C:/xampp/htdocs/bscs_advising/
@@ -117,7 +110,6 @@ define('SESSION_NAME',     'bscs_sid');     // Name of the session cookie
 // ── Admin Login Credentials ───────────────────────────────────────────────────
 //
 // The administrator password is stored as a bcrypt hash, not plain text.
-// The repository is public. Treat this hash as exposed and replace it with a
 // newly generated hash for a unique password before using real accounts.
 // Generate one with: password_hash('your-unique-password', PASSWORD_DEFAULT)
 define('ADMIN_USER', 'admin');
@@ -433,6 +425,5 @@ function appLog(string $level, string $msg, array $ctx = []): void
             FILE_APPEND | LOCK_EX
         );
     } catch (Throwable) {
-        // Never let logging failures crash the application
     }
 } // end of appLog()

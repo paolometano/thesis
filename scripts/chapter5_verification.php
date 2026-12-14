@@ -11,8 +11,6 @@
  * SECTIONS
  *   1. GWA/GPE conversion  - every raw grade 1..100 against the Silay grading scale.
  *   2. Risk classification - exhaustive truth table compared with an independent oracle.
- *   3. Prerequisite chains - RulesEngine BFS vs. an independent DFS over the prerequisites table.
- *   4. End-to-end audit    - sample students: DB -> Grade::getSummary -> RulesEngine -> risk/standing.
  *   5. Persistence (TC-10) - AdvisingRecord create / read back / status update / clean-up.
  *   6. Security checks     - SQL-injection strings, XSS escaping, password hashing, CSRF compare.
  *   7. Performance         - timing of classifyRisk() and a full-curriculum audit per student.

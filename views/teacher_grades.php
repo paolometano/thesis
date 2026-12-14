@@ -3,7 +3,6 @@
 // BUTTON FLOW:
 // - Apply filters -> GET parameters -> index.php teacher_grades query -> filtered grade rows.
 // - Request correction -> teacher_grade_id action -> UPDATE teacher_grades status/request fields.
-// PRESENTATION: Teacher-grade monitoring.
 // Displays approved or submitted teacher grade information for Program Heads.
 defined('APP_ROOT') or die('Direct access not permitted.');
 $page_title = 'Teacher Grades';

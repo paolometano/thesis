@@ -1,5 +1,4 @@
 <?php
-// PRESENTATION: Transfer-credit management.
 // Shows external subjects and equivalency courses, and submits create/update
 // decisions to the corresponding index.php POST actions.
 // BUTTON FLOW:
@@ -9,7 +8,6 @@
 /**
  * views/transfer.php
  * -------------------
- * Transfer Credits Management — BSCS Academic Advising System v10.0
  *
  * PURPOSE:
  *   Allows Program Heads to record, approve, and reject transfer credits

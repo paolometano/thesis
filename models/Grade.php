@@ -8,7 +8,6 @@
  * v10.0 Changes:
  *  - getForStudent() now MERGES transfer credits from transfer_credits table.
  *    Credited subjects appear as grade_text='CREDITED', is_passed=1.
- *    This ensures RulesEngine prerequisites recognize credited equivalencies.
  *  - save() updated to support 'CREDITED' as a valid grade_text (admin use).
  *
  * GRADING SCALE (official Silay Institute document):
@@ -25,7 +24,6 @@ class Grade
      * FUNCTION / DATABASE MAP — ENGLISH
      * getForStudent:
      *   SELECT regular grades -> merge approved transfer_credits by equivalent course
-     *   -> course_id keyed map used by RulesEngine.
      * save:
      *   validate raw grade or INC/DRP -> convert raw grade to GPE -> UPSERT grades.
      * getSummary/getTermSummary:
@@ -35,12 +33,8 @@ class Grade
      * validate/formatGrade/formatRemarks:
      *   convert database or form values into safe display values; no database writes.
      *
-     * MAP SANG MGA HAKBANG — ILONGGO
      * getForStudent: kuhaon ang grades -> idugang ang approved transfer credits -> i-index kada kurso.
      * save: beripikahon ang numeric/INC/DRP input -> kwentahon ang GPE/pass status -> i-upsert.
-     * getSummary/getTermSummary: i-total ang GWA, units, kag failed subjects sa sakop nga term.
-     * getForStudentsBatch: kuhaon ang grades sang madamo nga estudyante sa isa ka batch.
-     * validate/formatGrade/formatRemarks: limpyohan kag ipakita ang grade para sa form/view.
      */
     /**
      * getForStudent()
@@ -49,7 +43,6 @@ class Grade
      * v10.0: Merges approved transfer credits from transfer_credits table.
      * Transfer credits appear with grade_text='CREDITED' and is_passed=1,
      * giving them full prerequisite-passing power without affecting GWA.
-     * IL: Una kuhaon ang regular grades, sunod idugang ang approved credits nga wala pa regular grade.
      * EN: Read regular grades first, then merge approved credits only where no regular grade exists.
      *
      * @param int $studentId
@@ -128,7 +121,6 @@ class Grade
      * Accepts a raw grade (0–100) or special codes INC/DRP. Teacher-calculated
      * grades can be zero; manual grade-entry forms retain their own validation.
      * v10.0: CREDITED is reserved for transfer credits via transfer_credits table.
-     * IL: Siguruhon ang student/course kag grade format, kwentahon ang resulta, kag isave.
      * EN: Validate identifiers and grade format, compute normalized values, then upsert the record.
      *
      * @param int      $studentId
@@ -213,7 +205,6 @@ class Grade
      * Computes GWA (based on GPE) and unit totals for a student.
      * NOTE: Transfer credits (grade_text=CREDITED) are excluded from GWA
      * since they have no GPE value. They are counted in passed_units only.
-     * IL: Kwentahon ang weighted GWA kag units; ang approved credits idugang sa passed units lamang.
      * EN: Calculate weighted GWA and units; approved credits contribute to passed units only.
      *
      * @param int $studentId
@@ -299,7 +290,6 @@ class Grade
 
     /**
      * Computes GWA and grade totals for one curriculum year and semester.
-     * IL: Pili-on ang kurso sa napili nga term kag kwentahon ang term-specific totals.
      * EN: Select this term's courses and calculate its grade and unit summary.
      *
      * @return array{gwa: float|null, passed_units: int, failed_units: int, failed: int, term_failed: int, graded: int, has_low_mark: bool}
@@ -372,7 +362,6 @@ class Grade
      *
      * Fetches all grades for multiple students in one query.
      * v10.0: Also merges transfer credits for the batch.
-     * IL: Kuhaon ang grades para sa madamo nga student IDs sa isa ka query, dayon i-group.
      * EN: Fetch multiple students' grades in one batch and group the rows by student/course.
      *
      * @param int[] $studentIds
@@ -440,7 +429,6 @@ class Grade
      *
      * Validates a raw grade input from a form field.
      * Valid inputs: '' | '-' (skip), 'INC', 'DRP', or a whole number from 1–100.
-     * IL: I-classify ang form input bilang skip, INC/DRP, numeric grade, ukon validation error.
      * EN: Classify form input as skipped, special mark, valid numeric grade, or an error.
      *
      * @param  string $raw   Raw string from form input
@@ -476,7 +464,6 @@ class Grade
     /**
      * formatGrade()
      * Returns the display string for a grade row.
-     * IL: Ibalik ang grade text kon ara, kundi ang numeric grade ukon dash.
      * EN: Return the special grade label, numeric grade, or an empty-grade marker.
      */
     public static function formatGrade(?int $raw, ?string $text): string
@@ -489,7 +476,6 @@ class Grade
     /**
      * formatRemarks()
      * Returns PASSED / FAILED / INC / DRP / CREDITED based on grade data.
-     * IL: I-convert ang stored grade fields sa remark nga makita sa report.
      * EN: Convert stored grade fields into the report's status remark.
      */
     public static function formatRemarks(?int $raw, ?string $text): string

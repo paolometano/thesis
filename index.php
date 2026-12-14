@@ -1,4 +1,49 @@
 <?php
+
+    /*
+     * SYSTEM FLOW: Main application entry point
+     * 1. Bootstrap configuration, security, and models.
+     * 2. Verify authentication and the user's role.
+     * 3. Sanitize route parameters and dispatch POST actions or GET pages.
+     * 4. Load data from models, apply RulesEngine checks, and render a view.
+     *
+     * This file is the central request dispatcher. Shared data-access and rule
+     * logic belong in models; presentation belongs in the views/ directory.
+     * ILONGGO: Una ihanda ang config kag seguridad; sunod usisaon ang session kag role;
+     * limpyohan ang route/input; dayon i-dispatch ang POST actions ukon GET pages.
+     * Ang controller nagakuha sang model data kag RulesEngine results antes mag-render
+     * sang view. Ang mga database writes nagagamit sang prepared statements kag
+     * nagabalik paagi sa flash message, redirect, JSON, ukon HTML response.
+     */
+
+    /*
+     * BUTTON / DATABASE ACTION MAP
+     * - Add/Edit/Delete Student:
+     *   view form -> $_POST[action] -> Student::create/update/delete
+     *   -> INSERT/UPDATE/DELETE students -> flash message -> redirect and reload view.
+     * - Save Grades:
+     *   manual entry is intentionally disabled; grades flow through teacher_portal.php
+     *   -> TeacherAssessment -> teacher_grades/grades tables -> academic audit.
+     * - Transfer Credit:
+     *   transfer.php form -> add/update/status/delete -> transfer_credits table
+     *   -> refresh transfer view -> approved credits are merged into Grade::getForStudent.
+     * - Advising:
+     *   audit/advising form -> RulesEngine audit + Grade summary -> advising_records insert
+     *   -> status update on existing record -> audit view refresh.
+     * - Teacher/Section/Account:
+     *   management form -> teachers, teacher_assignments, program_heads, courses,
+     *   prerequisites, password-reset, or admin_audit tables.
+     *
+     * Read flow:
+     * - page query parameter -> $validPages -> GET switch -> SQL/model reads
+     *   -> $content variable -> views/layout.php renders the selected view.
+     *
+     * Database flow:
+     * - index.php/teacher_portal.php -> model or dbQuery/dbExecute/dbInsert
+     *   -> PDO/MySQL prepared statements -> model/cache/result array
+     *   -> flash/JSON/view response.
+     */
+
     declare(strict_types=1);
 
     define('APP_ROOT', __DIR__);
@@ -13,23 +58,46 @@
     require_once APP_ROOT . '/models/TeacherAdvising.php';
     require_once APP_ROOT . '/models/StudentImport.php';
 
+    // ── Bootstrap ─────────────────────────────────────────────────────────────────
+    // Set up the session, security headers, and global error handling before processing requests.
+    // Inihahanda rito ang session, security headers, at error handling bago iproseso ang request.
     initSession();
     sendSecurityHeaders();
     setGlobalErrorHandlers();
 
-
+    // ── Auth Guard ────────────────────────────────────────────────────────────────
+    // Stop unauthenticated users from accessing the application.
+    // Pinipigilan nito ang mga hindi naka-login na user na makapasok sa application.
     requireAuth();
+    // WHY THIS FILE IS CALLED "index" / WHY home.php REDIRECTS HERE:
+    // home.php only handles LOGIN. After a successful login it redirects to
+    // index.php?page=dashboard (a fresh GET request). index.php is the FRONT CONTROLLER:
+    //   1. requireAuth() above blocks anyone without a valid session (sent back to home.php).
+    //   2. $page is read from the URL and checked against $validPages (whitelist).
+    //   3. The matching 'case' loads data from models/ (MySQL via PDO prepared statements).
+    //   4. The case includes ONE file from views/ - the view builds the HTML into $content
+    //      and includes views/layout.php (sidebar + header + footer) to wrap it.
+    // One entry point = one place for security checks, and views stay HTML-only.
+    // ILONGGO: Ang home.php login lang; pagkatapos sang login, diri na ang tanan nga page.
 
+    // A generated temporary password is made available to the Super Admin only for
+    // the first rendered admin page. It is removed from the session immediately.
     $oneTimeTemporaryPassword = null;
     if (isSuperAdmin() && !empty($_SESSION['one_time_temporary_password'])) {
         $oneTimeTemporaryPassword = (string)$_SESSION['one_time_temporary_password'];
         unset($_SESSION['one_time_temporary_password']);
     }
 
+    // ── Route Parameters ──────────────────────────────────────────────────────────
+    // Read and sanitize the requested page, student ID, and HTTP method.
+    // Kinukuha at nililinis nito ang hinihinging page, student ID, at HTTP method.
     $page      = cleanStr($_GET['page'] ?? 'dashboard', 50);
     $studentId = cleanInt($_GET['id']   ?? 0);
     $method    = $_SERVER['REQUEST_METHOD'];
 
+    // Valid page whitelist
+    // Allow only known routes; unknown page names safely fall back to the dashboard.
+    // Mga kilalang route lang ang pinapayagan; ang hindi kilalang page ay ibinabalik sa dashboard.
     $validPages = [
         'dashboard', 'students', 'advising', 'audit', 'transfer',
         'curriculum', 'reports', 'export', 'manage_section',
@@ -118,6 +186,9 @@
         }
     }
 
+    // ── AJAX: Section Risk Data ───────────────────────────────────────────────────
+    // Load students in the requested section and return the high-risk summary as JSON.
+    // Kinukuha ang mga estudyante sa seksyon at ibinabalik bilang JSON ang buod ng high-risk.
     if ($page === 'get_section_risks') {
         requireProgramHeadJson();
         header('Content-Type: application/json; charset=UTF-8');
@@ -169,6 +240,35 @@
         if (in_array($action, $teacherGradeActions, true)) requireProgramHead();
         if (in_array($action, $adminActions, true)) requireSuperAdmin();
 
+        /*
+         * POST BUTTON DISPATCH:
+         * Every hidden action=... field in a view identifies the branch below.
+         * Each branch validates input, writes through a model/db helper, creates
+         * an optional audit log, stores flash feedback, and redirects.
+         * ILONGGO NGA MGA HAKBANG:
+         * 1. Basahon ang action gikan sa form kag patun-an ang CSRF token.
+         * 2. Usisaon kon Program Head ukon Super Admin ang nagahimo sang aksyon.
+         * 3. I-validate kag limpyohan ang form fields antes tawgon ang model/database.
+         * 4. Irekord ang resulta, ipakita ang mensahe, kag i-redirect sa updated nga view.
+         *
+         * Database ownership by action:
+         * - create/edit/delete student: students (plus dependent grades/history)
+         * - save grade: disabled here; teacher_portal owns teacher grade writes
+         * - transfer actions: transfer_credits
+         * - advising actions: advising_records / teacher_advising_requests
+         * - account/curriculum actions: program_heads / courses / prerequisites
+         * - teacher actions: teachers / teacher_assignments
+         * - batch import: import_batches / import_batch_errors / students
+         *
+         * ILONGGO NGA ROUTE GUIDE:
+         * create/deactivate teacher actions nagadumala sang accounts kag assignments;
+         * batch_student_upload/confirm nagavalidate kag nagasave sang imports;
+         * add/edit/delete_student nagabag-o sang student records; save_grades is guarded;
+         * program-head/password/course actions nagadumala sang admin records;
+         * transfer actions nagadumala sang credits; advising actions nagasave sang
+         * interventions kag teacher requests; ang tagsa ka branch nagabalik sa page
+         * paagi sa flash message kag redirect.
+         */
         switch ($action) {
 
             case 'create_teacher':
@@ -375,7 +475,6 @@
 
             // ── Edit Student ──────────────────────────────────────────────────────
             // Check the student's scope and validate editable fields before saving changes.
-            // Sinusuri ang saklaw ng estudyante at mga maaaring baguhin bago i-save ang update.
             case 'edit_student':
                 $id        = cleanInt($_POST['student_id'] ?? 0);
                 $fullName  = cleanStr($_POST['full_name']  ?? '', 120);
@@ -646,8 +745,6 @@
                 break;  // end of case 'save_course'
 
             // ── View Section (from dashboard card) ────────────────────────────────
-            // Validate the selected section before navigating to its management page.
-            // Sinusuri ang napiling seksyon bago pumunta sa management page nito.
             case 'view_section':
                 $yr  = cleanInt($_POST['year_level'] ?? 0);
                 $sec = cleanStr($_POST['section'] ?? '', 30);
@@ -706,7 +803,6 @@
                 break;  // end of case 'add_transfer_credit'
 
             // ── Update Transfer Credit Subject ────────────────────────────────────
-            // Update only the selected transfer-credit record belonging to this transferee.
             case 'update_transfer_subject':
                 $sid          = cleanInt($_POST['student_id'] ?? 0);
                 $transferId   = cleanInt($_POST['transfer_id'] ?? 0);
@@ -769,7 +865,6 @@
                     break;
                 }
 
-                // Confirm the target student exists before changing transfer-credit status.
                 if (!studentExists(Student::getById($sid))) {
                     flash('danger', 'Student not found.');
                     redirect(['page' => 'dashboard']);
@@ -1087,12 +1182,9 @@
     // ── GET Route Handler ─────────────────────────────────────────────────────────
     // EN: Load the selected page's authorized data, calculate required summaries,
     // and pass the result to its view; unknown routes use the not-found page.
-    // IL: Kuhaon ang datos nga tugot sa napili nga page, kalkulahon ang mga summary,
-    // kag ipasa ini sa view; ang wala kilala nga ruta magapakita sang not-found page.
     // GET step map: validate role -> load required records -> calculate summaries/risk ->
     // include the requested view; export/download paths return a file instead of a view.
     // Dispatch read-only page requests to the matching data loader and view.
-    // Ipinapasa ang mga page request sa katugmang data loader at view.
     switch ($page) {
 
         case 'teacher_management':
@@ -1209,7 +1301,6 @@
 
         // ── Super Admin Dashboard ─────────────────────────────────────────────────
         // Restrict this dashboard to super admins, then load summary, account, and activity data.
-        // Para lang ito sa super admin; kinukuha rin dito ang buod, accounts, at activity logs.
         case 'admin':
             // SECURITY: This is an authorization check, not just a hidden menu.
             // Even if a Program Head manually types ?page=admin, access is denied.
@@ -1291,7 +1382,6 @@
 
         // ── Dashboard ─────────────────────────────────────────────────────────────
         // Load student, course, and section summaries for the dashboard.
-        // Kinukuha ang mga buod ng estudyante, kurso, at seksyon para sa dashboard.
         case 'dashboard':
             requireProgramHead();
             $students       = Student::getAll();
@@ -1410,7 +1500,6 @@
 
         // ── Student List ──────────────────────────────────────────────────────────
         // Load the students visible to the current user.
-        // Kinukuha lamang ang mga estudyanteng nakikita ng kasalukuyang user.
         case 'students':
             requireProgramHead();
             $students = Student::getAll();
@@ -1435,9 +1524,7 @@
             include APP_ROOT . '/views/batch_student_enrollment.php';
             break;  // end of case 'batch_student_enrollment'
 
-        // ── Manage Section ────────────────────────────────────────────────────────
         // Validate the requested section, load its students, and calculate section risk information.
-        // Sinusuri ang seksyon, kinukuha ang mga estudyante rito, at kinakalkula ang risk information.
         case 'manage_section':
             requireProgramHead();
             $targetYear    = cleanInt($_GET['year']    ?? 0);
@@ -1473,7 +1560,6 @@
 
         // ── Grade Entry Worksheet ─────────────────────────────────────────────────
         // Confirm access to the student, then load the selected term's courses and grade summary.
-        // Tinitiyak ang access sa estudyante, saka kinukuha ang mga kurso at buod ng grades sa term.
         case 'advising':
             requireProgramHead();
             $student = Student::getById($studentId);
@@ -1489,7 +1575,6 @@
             include APP_ROOT . '/views/advising.php';
             break;  // end of case 'advising'
 
-        // ── Transfer Credits Management ─────────────────────────────────────────
         // Show transfer-credit records for the selected BSCS student.
         // Ipinapakita ang transfer credits ng napiling estudyante ng BSCS.
         case 'transfer':
@@ -1619,7 +1704,6 @@
 
         // ── Curriculum Browser ────────────────────────────────────────────────────
         // Group the BSCS courses by year and semester for the curriculum view.
-        // Pinagsasama-sama ang mga kursong BSCS ayon sa taon at semestre.
         case 'curriculum':
             $courses    = Course::getAll();
             $grouped    = [];
@@ -1674,7 +1758,6 @@
 
         // ── 404 ───────────────────────────────────────────────────────────────────
         // Return a not-found response and render the application's error page for unknown routes.
-        // Nagbabalik ito ng not-found response at ipinapakita ang error page para sa hindi kilalang route.
         default:
             http_response_code(404);
             include APP_ROOT . '/views/error.php';

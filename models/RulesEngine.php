@@ -1,8 +1,6 @@
 <?php
 /**
- * models/RulesEngine.php
  * -----------------------
- * Business logic engine for the BSCS Academic Advising System v10.1
  *
  * Panel Revision Updates:
  *  1. Closed Risk Classification Gap (borderline GWA, INC/DRP triggers, Year 4 checks).
@@ -28,7 +26,6 @@ if (!defined('MAX_AT_RISK_UNIT_LOAD')) {
 class RulesEngine
 {
     /*
-     * STEP-BY-STEP FUNCTION MAP / MAPA SANG MGA HAKBANG
      * EN: fmtGrade formats marks -> fetchPrereqMap loads links -> getMultiLevelPrereqs
      * walks upstream links -> getMissingPrereqs combines unmet links -> auditStudent/
      * auditSection load records -> evaluateCourses derives course statuses and chains.
@@ -37,9 +34,6 @@ class RulesEngine
      * riskExplanation describes it -> evaluateUnitLoad checks term units ->
      * advisingRecommendations prioritizes suggested adviser actions.
      * getHighRiskInSection/sortRiskAssessments filter and order urgent cases.
-     * IL: I-format ang grado -> kuhaon ang prerequisite links -> tukibon ang chain ->
-     * tipunon ang kulang nga prereqs -> i-audit ang records -> ihatag ang status sang course.
-     * Sunod tipunon ang GWA/deficiencies -> klasipikaron ang risk -> butangan label kag rason ->
      * usisaon ang unit cap -> himuon ang adviser recommendations -> unahon ang urgent nga kaso.
      */
     public static function fmtGrade(?int $rawGrade, ?string $gradeText): string
@@ -428,7 +422,6 @@ class RulesEngine
             return 'HIGH';
         }
 
-        // Medium monitoring includes any unresolved academic concern.
         // INC/DRP remain separate warning reasons in the assessment status/explanation.
         if (
             $failed >= 1

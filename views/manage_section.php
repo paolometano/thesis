@@ -1,19 +1,14 @@
 <?php
-// PRESENTATION: Section-management and section-risk view.
 // Receives a year/section, student list, and risk assessments, then provides
 // student, advising, grading, and section-navigation actions.
 // BUTTON FLOW:
 // - Edit opens the modal, then action=edit_student -> Student::update -> students table.
 // - Delete opens the confirmation modal, then action=delete_student -> Student::delete.
-// - Student/advising links call audit/advising GET routes and load RulesEngine data.
 /**
- * views/manage_section.php
  * -------------------------
- * Section management view — lists all students in a year/section.
  * Includes edit/delete modals and HIGH RISK notification panel.
  * BSCS Academic Advising System v5.0
  *
- * PURPOSE: The Program Head's primary view for managing a specific section.
  *          HIGH RISK students are highlighted at the top of the page.
  *
  * CHANGES FROM v4.0:
@@ -413,7 +408,6 @@ ob_start(); ?>
   table.addEventListener('click', function (e) {
     const row = e.target.closest('.student-row');
     if (!row) return;
-    // Ignore clicks that originated inside the Actions cell; those controls
     // handle themselves and must not also trigger the row-level navigation.
     if (e.target.closest('[data-row-action-cell]')) return;
     openStudentAudit(row);

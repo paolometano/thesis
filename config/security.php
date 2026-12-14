@@ -4,25 +4,12 @@
  * ───────────────────────────────────────────────────────────────────
  * BSCS Academic Advising System v9.0 — Security & Authentication
  *
- * FUNCTION FLOW / AGOS SANG MGA FUNCTION
  * EN: Harden the session -> authenticate and authorize roles -> verify CSRF
  * tokens -> sanitize output and validate input -> queue messages and redirect
  * -> send security headers and handle application errors.
- * IL: Protektahan ang session -> patunayan ang login kag role -> usisaon ang CSRF
- * token -> limpyohan ang output kag input -> magbutang sang mensahe kag redirect
- * -> magpadala sang security headers kag magdumala sang errors.
  *
- * FUNCTION MAP / MAPA SANG MGA FUNCTION
- * EN: initSession/loginUser/logoutUser manage sessions; requireAuth and role
- * guards restrict routes; generate/verifyCsrfToken protect state-changing forms;
- * sanitize/clean helpers handle output/input; flash/redirect manage navigation;
+  * EN: initSession/loginUser/logoutUser manage sessions; requireAuth and role
  * sendSecurityHeaders/setGlobalErrorHandlers configure response protection.
- * IL: Ang session functions nagahanda kag nagatapos sang login; ang auth guards
- * nagapugong sang indi awtorisado nga ruta; ang CSRF functions nagaprotekta sang
- * forms; ang sanitize/clean helpers nagalimpyo sang data; ang flash/redirect
- * nagadumala sang feedback kag pagbalhin; ang header/error functions nagahanda
- * sang proteksyon kag pagdumala sang sala.
- * METHOD STEPS / MGA HAKBANG SANG METHODS
  * initSession -> isAuthenticated/currentRole -> requireAuth/role guard:
  * start a protected session and enforce route access.
  * generateCsrfToken -> verifyCsrfToken( Json): protect form and AJAX writes.
@@ -30,12 +17,9 @@
  * validate request values and safely encode output.
  * flash/getFlashMessages -> redirect/redirectTo: return feedback and navigate.
  * sendSecurityHeaders/setGlobalErrorHandlers: secure the response and report failures.
- * Ilonggo: session -> login/role check -> CSRF -> limpyo kag validate data ->
- * flash/redirect -> security headers kag error handler.
  *
  * PURPOSE:
  *   Handles all security-related functionality:
- *   - Session management (start, timeout, rotation)
  *   - Login / logout
  *   - CSRF protection (prevents fake form submissions)
  *   - Input sanitization (prevents XSS attacks)
@@ -78,7 +62,6 @@ declare(strict_types=1);
 defined('APP_ROOT') or die('Direct access not permitted.');
 
 // =============================================================================
-// SESSION MANAGEMENT
 // =============================================================================
 
 /**
@@ -253,7 +236,6 @@ function isAuthenticated(): bool
 } // end of isAuthenticated()
 
 /**
- * loginUser()
  *
  * Marks the session as authenticated and records login metadata.
  * Called after successful credential verification.
@@ -580,7 +562,6 @@ function sanitize(mixed $val): string
  * sanitizeHtml()
  *
  * For APP-GENERATED strings that already contain safe HTML entities
- * like &#9888; (⚠) and &#10003; (✓) produced by RulesEngine::riskExplanation().
  *
  * WHY NOT sanitize():
  *   Using sanitize() on "&#9888;" would double-escape it to "&amp;#9888;"
@@ -774,7 +755,6 @@ function redirectTo(string $url): void
  * Headers explained:
  *  - X-Content-Type-Options: browser won't try to "sniff" the file type
  *  - X-Frame-Options: page can't be embedded in an iframe (prevents clickjacking)
- *  - Content-Security-Policy: whitelist of allowed resource origins
  *
  * BUG FIX (v6): Previous version referenced undefined constant SUPABASE_URL
  * which caused a FATAL ERROR on every page load. That line has been removed.
@@ -841,7 +821,6 @@ function setGlobalErrorHandlers(): void
         }
 
         if (defined('APP_ENV') && APP_ENV === 'development') {
-            // Development: show detailed error for debugging
             echo '<pre style="background:#1e293b;color:#f8fafc;padding:20px;'
                 . 'border-radius:8px;margin:20px;font-size:13px">'
                 . '<strong>Uncaught Exception:</strong> '

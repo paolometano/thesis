@@ -1,13 +1,9 @@
   <?php
   // PRESENTATION: One-student course audit.
-  // Receives course statuses and unmet prerequisites from RulesEngine.
   // BUTTON FLOW:
   // - Request teacher advising -> create_teacher_advising_request -> teacher_advising_requests INSERT.
   // - Reassign -> reassign_teacher_advising_request -> teacher/adviser assignment UPDATE.
   // - Save advising updates -> record_advising/update_advising_status -> advising_records write.
-  // ILONGGO NGA AGOS: 1) I-validate ang student kag controller data. 2) Ihanda ang
-  // grade/transfer/advising maps. 3) Ipakita ang risk, teacher referrals, kag intervention
-  // history. 4) Ilista ang audit status kag prerequisite chains para sa kada term.
   // ENGLISH: Validate the student and supplied data, prepare grade/advising maps, render
   // risk and follow-up panels, then display each course's status and prerequisite chain.
   /**
@@ -82,11 +78,9 @@
   $explain = is_string($explain) ? $explain : 'No risk explanation is available.';
   $failedCount = max(0, (int)($failedCount ?? 0));
 
-  // IL: Kuhaon ang grades upod ang approved transfer credits para sa course display.
   // EN: Load the student's grades, including approved transfer credits, for the audit.
   $rawGrades  = Grade::getForStudent((int)$student['student_id']);
 
-  // IL: Kuhaon ang credit details para sa transfer-credit summary panel.
   // EN: Load transfer-credit details used by the information panel.
   $transferCredits = [];
   $approvedTransferCount = 0;
@@ -106,7 +100,6 @@
   $hideSidebar  = true;
   ob_start(); ?>
 
-  <!-- IL: Ipakita ang kinatibuk-ang standing, GWA, kag risk explanation sang estudyante. -->
   <!-- EN: Summarize the student's standing, GWA, risk tier, and risk explanation. -->
   <!-- ── Risk / Summary Info Bar ──────────────────────────────────────────── -->
   <div class="info-bar mb-4" role="region" aria-label="Student audit summary">
@@ -167,8 +160,7 @@
   </div>
 
 
-  <!-- IL: Diri ginahimo kag ginadumala ang teacher referrals kag retake follow-up. -->
-  <!-- EN: This panel creates and manages course-specific teacher referrals and follow-up. -->
+<!-- EN: This panel creates and manages course-specific teacher referrals and follow-up. -->
   <section class="card border-0 shadow-sm mb-4" aria-labelledby="teacherAdvisingHeading">
     <div class="card-header bg-white d-flex flex-wrap align-items-center gap-2">
       <h2 class="h5 mb-0" id="teacherAdvisingHeading">Teacher Advising &amp; Retake Referrals</h2>
@@ -370,7 +362,6 @@
     </div>
   </section>
 
-  <!-- IL: Ang form nagarekord sang bag-o nga intervention; ang list nagapakita sang history. -->
   <!-- EN: Record a new intervention here and review/update prior advising records below. -->
   <section class="card border-0 shadow-sm mb-4" aria-labelledby="advisingHistoryHeading">
     <div class="card-header bg-white"><h2 class="h5 mb-0" id="advisingHistoryHeading">Advising History</h2></div>
@@ -486,7 +477,6 @@
     <?php endif; ?>
   </section>
 
-  <!-- IL: Ipakita kon ano nga transfer credits ang pending ukon approved. -->
   <!-- EN: Display transfer-credit decisions and their equivalent curriculum courses. -->
   <!-- ── Transfer Credits Panel ───────────────────────────────────────────── -->
   <?php if (!empty($transferCredits)): ?>
@@ -579,7 +569,6 @@
     <span class="text-muted small ms-2">⚡ = Choke-point subject</span>
   </div>
 
-  <!-- IL: Igrupo ang courses kada year/semester kag ipakita ang grade/prerequisite status. -->
   <!-- EN: Group courses by year/semester and render their grades and prerequisite statuses. -->
   <!-- ── Audit Grid: Year / Semester ───────────────────────────────────────── -->
   <?php foreach ($grouped as $yr => $sems): ?>
@@ -656,7 +645,6 @@
                     <span class="badge-status status-passed">✓ PASSED</span>
 
                   <?php elseif ($remarksDisp === 'CREDITED'): ?>
-                    <!-- Transfer credit: shown as CREDITED badge + original subject name -->
                     <span class="badge bg-info text-dark">★ CREDITED</span>
 
                   <?php elseif ($remarksDisp === 'FAILED'): ?>
