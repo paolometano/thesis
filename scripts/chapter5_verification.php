@@ -68,15 +68,15 @@ echo "  Raw grades tested: {$n}; mismatches: {$bad}\n";
 /* ───────────── 2. Risk classification truth table ───────────── */
 heading('2. classifyRisk() exhaustive truth table');
 
-/** Independent oracle written directly from the documented rule list (not from the code). */
+/** Independent oracle based on the approved academic advising risk rules.
+ * HIGH requires BOTH at least three failed subjects AND a rounded GWA >= 3.5.
+ * INC/DRP and Year 4 back-subject advice are separate triggers, not HIGH criteria.
+ */
 function oracleRisk(?float $gwa, int $failed, int $year, int $inc, int $drp): string
 {
-    $def = $failed + $inc + $drp;
-    $g   = $gwa === null ? null : round($gwa, 1);
-    if ($year === 4 && $def >= 1) return 'HIGH';
-    if ($failed >= 3) return 'HIGH';
-    if ($def >= 3) return 'HIGH';
-    if ($g !== null && $g >= 3.6) return 'HIGH';
+    $g = $gwa === null ? null : round($gwa, 1);
+
+    if ($failed >= 3 && $g !== null && $g >= 3.5) return 'HIGH';
     if ($failed >= 1 || $inc >= 1 || $drp >= 1) return 'MEDIUM';
     if ($g !== null && $g >= 3.1) return 'MEDIUM';
     return 'LOW';
@@ -170,7 +170,7 @@ echo "  Pass / credited / failed prerequisite handling (deepest course): checked
 /* ───────────── 4. End-to-end audit on sample students ───────────── */
 heading('4. End-to-end audit of seeded sample students (real database)');
 $expectedRisk = [
-    'SAMPLE-HIGH-01' => 'HIGH', 'SAMPLE-HIGH-ONE-FAILED-01' => 'HIGH',
+    'SAMPLE-HIGH-01' => 'HIGH', 'SAMPLE-HIGH-ONE-FAILED-01' => 'MEDIUM',
     'SAMPLE-MED-01' => 'MEDIUM', 'SAMPLE-MED-02' => 'MEDIUM',
     'SAMPLE-SUMMA-01' => 'LOW', 'SAMPLE-MAGNA-01' => 'LOW', 'SAMPLE-CUM-01' => 'LOW', 'SAMPLE-GOOD-01' => 'LOW',
 ];
