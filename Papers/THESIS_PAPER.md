@@ -77,6 +77,7 @@ The implemented application uses PHP 8.x, MySQL through PDO, Bootstrap, and XAMP
 - Figure 4.2. Login and authentication flow
 - Figure 4.3. Course audit and prerequisite flow
 - Figure 4.4. Risk classification flow
+- Figure 4.5. Teacher grade submission and advising-request flow
 
 # Chapter I: Introduction
 
@@ -349,17 +350,25 @@ The following key fields match the core schema in `database.sql`. Teacher gradin
 
 ## System Flow Diagram (Figure 4.1)
 
-The application flow is role-based:
+The application flow is role-based. The GitDiagram-style architecture view distinguishes the browser, PHP front controller, role-specific workflows, rules engine, and MySQL database. The interactive repository visualization is available at [GitDiagram for this thesis repository](https://gitdiagram.com/paolometano/thesis).
 
-```text
-Staff sign-in
-  -> role check
-     -> Super Admin: Program Head account administration and administrative logs
-     -> Program Head: student/course management, dashboard, audit, advising,
-                      teacher management, grade review, reports
-     -> Teacher: assigned-course activities, attendance, period-grade submission,
-                 and assigned advising requests
-  -> shared academic data and Rules Engine where applicable
+```mermaid
+flowchart LR
+    Browser["Browser<br/>HTML, CSS, JavaScript"] --> Login["Login Entry Points<br/>home.php / teacher_login.php"]
+    Browser --> Portal["Authenticated Request<br/>index.php / teacher_portal.php"]
+    Login --> Auth["config/security.php<br/>Session and Authentication"]
+    Portal --> Auth
+    Auth --> RBAC{"Role-Based Access"}
+    RBAC -->|Super Admin| Admin["Account Administration<br/>Administrative Audit Logs"]
+    RBAC -->|Program Head| PH["Students, Curriculum, Audit<br/>Advising, Reports, Teachers"]
+    RBAC -->|Teacher| Teacher["Assigned Courses and Grades<br/>Attendance, Activities, Advising"]
+    PH --> Models["PHP Models<br/>Student, Grade, Course, Advising"]
+    Teacher --> Assessment["Teacher Assessment Model"]
+    Models --> Rules["RulesEngine<br/>GWA, Risk, Prerequisites, Unit Load"]
+    Assessment --> Rules
+    Rules --> DB[("MySQL<br/>rulebased_advising")]
+    Models --> DB
+    Auth --> DB
 ```
 
 Students do not sign in. The application does not transmit enrollment actions to a Registrar system.
@@ -368,33 +377,55 @@ Students do not sign in. The application does not transmit enrollment actions to
 
 ### Login and Authentication Flow (Figure 4.2)
 
-The sign-in process validates credentials, establishes an authenticated session for a permitted staff role, and applies the configured login protections. Program Head/Admin and Teacher accounts use their respective sign-in workflows; authorization checks limit each role to permitted routes. Students have no sign-in workflow.
+The sign-in process validates credentials, establishes an authenticated session for a permitted staff role, and applies the configured login protections. Program Head/Admin and Teacher accounts use separate sign-in workflows; authorization checks limit each role to permitted routes. Students have no sign-in workflow.
 
-```text
-Start
-  -> Select staff sign-in workflow
-  -> Submit credentials
-  -> Are the credentials valid for an active account?
-       No  -> Display sign-in error -> Return to sign-in
-       Yes -> Establish authenticated session
-              -> Apply role-based route authorization
-              -> Open an authorized staff workflow
-End
+```mermaid
+flowchart TD
+    Start(["Staff Sign-In"]) --> Choose{"Which Login?"}
+    Choose -->|Program Head / Super Admin| PH["home.php"]
+    Choose -->|Teacher| Teacher["teacher_login.php"]
+    PH --> PHFields["Submit ID, Password, CSRF Token"]
+    Teacher --> TFields["Submit Username, Password, CSRF Token"]
+    PHFields --> PHValidate["Validate CSRF, Required Fields,<br/>Lockout and Account Status"]
+    TFields --> TValidate["Validate CSRF and Required Fields"]
+    PHValidate --> PHResult{"Credentials Valid?"}
+    TValidate --> TResult{"Credentials Valid?"}
+    PHResult -->|No| PHFail["Log FAILURE, Delay, Count Attempts"]
+    TResult -->|No| TFail["Display Invalid Credentials"]
+    PHFail --> PH
+    TFail --> Teacher
+    PHResult -->|Yes| PHSession["Store Role and Account in<br/>Regenerated Session"]
+    TResult -->|Yes| TSession["Store Teacher Role in<br/>Regenerated Session"]
+    PHSession --> PHRoute{"Role?"}
+    PHRoute -->|Super Admin| Admin["index.php?page=admin"]
+    PHRoute -->|Program Head| PHReset{"Password Change Required?"}
+    PHReset -->|Yes| Reset["change_password.php"]
+    PHReset -->|No| Dashboard["index.php?page=dashboard"]
+    TSession --> TeacherPortal["teacher_portal.php"]
 ```
 
 ### Course Audit and Prerequisite Flow (Figure 4.3)
 
-The prerequisite audit checks the curriculum dependency structure. A course with no grade is displayed as ELIGIBLE. If its prerequisites are not recorded as passed, their course codes are listed as unmet prerequisite information; this does not change the ELIGIBLE status or prevent enrollment through an enrollment system.
+The prerequisite audit checks the curriculum dependency structure. A course with no grade is displayed as ELIGIBLE. If prerequisites are not recorded as passed, their course codes are listed as unmet prerequisite information; this does not change the ELIGIBLE status or prevent enrollment through an enrollment system.
 
-```text
-For each course in the encoded curriculum:
-  -> Read recorded grade or approved equivalent transfer credit
-  -> Determine the course status from the available record
-  -> If no grade is recorded, display ELIGIBLE
-  -> Check each encoded prerequisite
-  -> List prerequisites not recorded as passed
-  -> Display status and unmet-prerequisite remarks
-  -> Do not authorize or block enrollment
+```mermaid
+flowchart TD
+    Start(["Start Curriculum Audit"]) --> Course["Read Course and Curriculum Entry"]
+    Course --> Record{"Grade or Approved<br/>Transfer Credit?"}
+    Record -->|Passed Grade/Credit| Passed["Set PASSED or CREDITED"]
+    Record -->|Failed/INC/DRP| Status["Set FAILED, INC, or DRP"]
+    Record -->|No Record| Eligible["Set ELIGIBLE"]
+    Passed --> Prereqs["Read Direct and Transitive Prerequisites"]
+    Status --> Prereqs
+    Eligible --> Prereqs
+    Prereqs --> BFS["Breadth-First Traversal<br/>RulesEngine::getMultiLevelPrereqs"]
+    BFS --> Compare["Compare Required Courses<br/>with Passed Grade/Credit Records"]
+    Compare --> Unmet{"Unmet Prerequisites?"}
+    Unmet -->|Yes| List["List Unmet Course Codes<br/>and Broken Prerequisite Chain"]
+    Unmet -->|No| Complete["No Unmet Prerequisite Remarks"]
+    List --> Display["Display Course Status, Audit Remarks,<br/>Risk and Advising Information"]
+    Complete --> Display
+    Display --> End(["End Audit"])
 ```
 
 ### Teacher Grade Submission
@@ -404,6 +435,35 @@ Teachers are limited to active subject and section assignments. For each Prelim,
 ### Teacher Advising Requests
 
 A Program Head may create a course-specific teacher referral from the student audit when the student is HIGH risk, has at least one failed course, or has a GWA above 3.50. This referral-availability rule is separate from risk classification. Active teacher-course-section assignments determine teacher eligibility. A request can remain unassigned if no eligible teacher is available and can be reassigned by the Program Head. The assigned teacher records a response and recommendation in the Teacher Portal. These requests are separate from academic grades, GWA, and risk calculation.
+
+**Teacher Grade Submission and Advising-Request Flow (Figure 4.5)**
+
+```mermaid
+flowchart TD
+    Teacher(["Authenticated Teacher"]) --> Assignment{"Active Subject and<br/>Section Assignment?"}
+    Assignment -->|No| Denied["Deny Access"]
+    Assignment -->|Yes| Period["Select Prelim, Midterm, or Finals"]
+    Period --> Entry["Record Activities, Quizzes, Exam,<br/>and Attendance"]
+    Entry --> Complete{"Complete Grade Period?"}
+    Complete -->|No| Entry
+    Complete -->|Yes| Submit["Submit and Calculate Whole-Number Grade"]
+    Submit --> Store["Store Approved Grade in Grades Table"]
+    Store --> Audit["Refresh Academic Audit and Risk Results"]
+    Audit --> Correction{"Program Head Requests Correction?"}
+    Correction -->|Yes| Edit["Assigned Teacher Edits and Resubmits"]
+    Correction -->|No| Referral["Program Head Reviews Advising Need"]
+    Edit --> Store
+    Referral --> Eligible{"HIGH Risk, Failed Course,<br/>or GWA Above 3.50?"}
+    Eligible -->|No| End(["End Workflow"])
+    Eligible -->|Yes| Assign["Find Eligible Teacher by<br/>Course and Section Assignment"]
+    Assign --> Assigned{"Teacher Available?"}
+    Assigned -->|Yes| Request["Create Assigned Teacher Request"]
+    Assigned -->|No| Unassigned["Create Unassigned Request"]
+    Request --> Response["Teacher Records Response and Recommendation"]
+    Unassigned --> Reassign["Program Head Reassigns or Tracks Request"]
+    Reassign --> Response
+    Response --> End
+```
 
 ### Academic Risk Classification, Multi-Level Prerequisite, and Unit Cap Algorithms
 
@@ -446,17 +506,23 @@ The classification is independent of year level. A separate advising-status func
 
 **Risk Classification Flow (Figure 4.4)**
 
-```text
-Start
-  -> Round GWA to one decimal when available
-  -> Are failed subjects >= 3 AND GWA >= 3.5?
-       Yes -> HIGH risk
-       No  -> Is there at least one failed subject, INC, DRP, or GWA >= 3.1?
-                 Yes -> MEDIUM risk
-                 No  -> LOW risk
-  -> Apply separate Year 4 back-subject/summer-class advisory when failed >= 1
-  -> Display risk reasons and advising recommendations
-End
+```mermaid
+flowchart TD
+    Start(["Start Risk Evaluation"]) --> GWA["Round GWA to One Decimal"]
+    GWA --> Load["Read Failed, INC, and DRP Counts"]
+    Load --> High{"Failed >= 3 AND GWA >= 3.5?"}
+    High -->|Yes| HIGH["Classify HIGH"]
+    High -->|No| Medium{"Failed >= 1 OR INC >= 1<br/>OR DRP >= 1 OR GWA >= 3.1?"}
+    Medium -->|Yes| MEDIUM["Classify MEDIUM"]
+    Medium -->|No| LOW["Classify LOW"]
+    HIGH --> Reasons["Build Explainable Trigger Reasons"]
+    MEDIUM --> Reasons
+    LOW --> Reasons
+    Reasons --> Standing{"Year 4 and Failed >= 1?"}
+    Standing -->|Yes| Back["Add Back-Subject / Summer-Class Advisory"]
+    Standing -->|No| Output["Display Risk, Reasons, Standing,<br/>and Advising Recommendations"]
+    Back --> Output
+    Output --> End(["End Evaluation"])
 ```
 
 ### Expected Risk Classification Test Scenarios

@@ -5,6 +5,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+import subprocess
+import tempfile
 
 root = Path(__file__).resolve().parents[1]
 source = root / "Papers" / "THESIS_PAPER.md"
@@ -98,23 +100,68 @@ def main():
 
     i = first
     in_code = False
+    in_mermaid = False
     code = []
     while i < len(lines):
         s = lines[i].strip()
+        if s.startswith(f"{fence}mermaid"):
+            in_code = True
+            in_mermaid = True
+            code = []
+            i += 1
+            continue
         if s.startswith(fence):
             if not in_code:
                 in_code = True
                 code = []
             else:
-                p = doc.add_paragraph()
-                p.paragraph_format.left_indent = Inches(.25)
-                for n, item in enumerate(code):
-                    if n:
-                        p.add_run().add_break()
-                    r = p.add_run(item)
-                    r.font.name = "Consolas"
-                    r.font.size = Pt(9)
+                if in_mermaid:
+                    with tempfile.TemporaryDirectory() as tmp:
+                        mermaid_file = Path(tmp) / "diagram.mmd"
+                        image_file = Path(tmp) / "diagram.png"
+                        puppeteer_file = Path(tmp) / "puppeteer-config.json"
+                        mermaid_file.write_text("\n".join(code), encoding="utf-8")
+                        puppeteer_file.write_text(
+                            '{"args":["--no-sandbox","--disable-setuid-sandbox"]}',
+                            encoding="utf-8",
+                        )
+                        try:
+                            subprocess.run(
+                                [
+                                    "npx", "--yes", "@mermaid-js/mermaid-cli",
+                                    "-i", str(mermaid_file),
+                                    "-o", str(image_file),
+                                    "-p", str(puppeteer_file),
+                                    "-b", "transparent",
+                                    "-s", "2",
+                                ],
+                                check=True,
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL,
+                            )
+                            p = doc.add_paragraph()
+                            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                            p.add_run().add_picture(str(image_file), width=Inches(6.3))
+                        except (subprocess.CalledProcessError, FileNotFoundError):
+                            p = doc.add_paragraph()
+                            p.paragraph_format.left_indent = Inches(.25)
+                            for n, item in enumerate(code):
+                                if n:
+                                    p.add_run().add_break()
+                                r = p.add_run(item)
+                                r.font.name = "Consolas"
+                                r.font.size = Pt(9)
+                else:
+                    p = doc.add_paragraph()
+                    p.paragraph_format.left_indent = Inches(.25)
+                    for n, item in enumerate(code):
+                        if n:
+                            p.add_run().add_break()
+                        r = p.add_run(item)
+                        r.font.name = "Consolas"
+                        r.font.size = Pt(9)
                 in_code = False
+                in_mermaid = False
             i += 1
             continue
         if in_code:
