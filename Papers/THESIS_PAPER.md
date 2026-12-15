@@ -68,6 +68,8 @@ The implemented application uses PHP 8.x, MySQL through PDO, Bootstrap, and XAMP
 - Table 4. IPO Conceptual Framework
 - Table 5. Core Database Entities and Relationships
 - Table 6. Core Schema Data Dictionary
+- Table 7. Functional Algorithm Test Cases
+- Table 8. Functional Algorithm Test Execution Results
 
 ## List of System Flow Diagrams
 
@@ -86,7 +88,7 @@ The rationale of this study is to support academic advising within the BSCS prog
 
 The BSCS Academic Advising System is a web-based rule-based decision support system. Program Heads manage student and curriculum records, review audits and reports, record advising history, and create subject-specific teacher advising requests. Teachers sign in separately, work only with active subject/section assignments, enter attendance and assessment scores, and submit complete period grades. Complete submissions are automatically approved and entered into the academic grade table; Program Heads can request a correction, which the assigned teacher can make and resubmit. Super Admin functions manage Program Head accounts and administrative logs. Students have no portal login.
 
-The application uses PHP 8.x, MySQL, PHP PDO, Bootstrap, HTML, CSS, and JavaScript. The Rules Engine evaluates course records and prerequisite relationships. A course without a grade remains ELIGIBLE in the audit; any unmet prerequisites are displayed as advisory information and do not change that status. The engine classifies risk using the AND conditions in Chapter III. Advising recommendations summarize progress, failed courses, failed choke-point courses, unmet prerequisites, and pending transfer credits. Section audits use batch data loading.
+The application uses PHP 8.x, MySQL, PHP PDO, Bootstrap, HTML, CSS, and JavaScript. The Rules Engine evaluates course records and prerequisite relationships. A course without a grade remains ELIGIBLE in the audit; any unmet prerequisites are displayed as advisory information and do not change that status. The engine classifies risk using the combined failed-subject and GWA conditions, with separate INC/DRP warnings, as defined in Chapter III. Advising recommendations summarize progress, failed courses, failed choke-point courses, unmet prerequisites, and pending transfer credits. Section audits use batch data loading.
 
 The current implementation does not include an operational predictive model. The Python `ml/` directory containing the prediction script and trained model assets has been removed, so risk classifications are produced only by the deterministic Rules Engine. No Decision Tree predictions or predictive-performance results are reported in this study.
 
@@ -233,17 +235,17 @@ The curriculum structure can also be represented using a directed graph: courses
 
 ## Risk Classification Model
 
-The system applies deterministic, gap-free risk-classification rules based on failed-subject count, Incomplete (`INC`) or Dropped (`DRP`) marks, year level, and one-decimal General Weighted Average (`GWA`). The thresholds align with the institutional Academic Standing boundaries in Table 3: GWA `<= 3.0` is Good Standing, `3.1–3.5` is Academic Warning, and `>= 3.6` is At Risk.
+The system applies deterministic rules using failed-subject count, Incomplete (`INC`) marks, Dropped (`DRP`) marks, and one-decimal General Weighted Average (`GWA`). Year level does not change the LOW/MEDIUM/HIGH classification. It affects a separate advising status: a Year 4 student with at least one failed subject receives a “Needs Back Subject / Summer Class” advisory.
 
 **Table 2. Risk Classification Criteria**
 
 | Risk Level | Conditions |
 |---|---|
-| HIGH | Year 4: `(FAILED + INC + DRP) >= 1`; Years 1–3: `FAILED >= 3` OR `(FAILED + INC + DRP) >= 3`; any year: `GWA >= 3.6` |
-| MEDIUM | Years 1–3: `FAILED` is `1–2` OR `INC >= 1` OR `DRP >= 1` OR `GWA` is `3.1–3.5`; Year 4 deficiencies escalate to HIGH |
-| LOW | `FAILED = 0` AND `INC = 0` AND `DRP = 0` AND (`GWA <= 3.0` or no grades recorded yet) |
+| HIGH | `FAILED >= 3` AND rounded `GWA >= 3.5` |
+| MEDIUM | `FAILED >= 1` OR `INC >= 1` OR `DRP >= 1` OR rounded `GWA >= 3.1`, unless both HIGH conditions are met |
+| LOW | No failed subjects, no INC or DRP marks, and either no GWA or rounded `GWA < 3.1` |
 
-The configured medium GWA boundary is `MEDIUM_RISK_GWA_THRESHOLD = 3.1`, matching the Academic Warning range after one-decimal rounding. The high GWA boundary is `HIGH_RISK_GWA_THRESHOLD = 3.6`, and the failed-subject threshold for Years 1–3 is `HIGH_RISK_FAILED_THRESHOLD = 3`. The Rules Engine also checks semester unit-load caps: `MAX_REGULAR_UNIT_LOAD = 24`, `MAX_GRADUATING_UNIT_LOAD = 27`, and `MAX_AT_RISK_UNIT_LOAD = 18` units. These are configured institutional advising rules, not independently validated predictive cutoffs.
+The GWA is rounded to one decimal before classification. The configured thresholds are `MEDIUM_RISK_GWA_THRESHOLD = 3.1`, `HIGH_RISK_GWA_THRESHOLD = 3.5`, and `HIGH_RISK_FAILED_THRESHOLD = 3`. HIGH requires both at least three failed subjects and a GWA of at least 3.5. INC and DRP are separate warning conditions. They do not increase the failed-subject count and cannot independently trigger HIGH. The Rules Engine also checks semester unit-load caps: `MAX_REGULAR_UNIT_LOAD = 24`, `MAX_GRADUATING_UNIT_LOAD = 27`, and `MAX_AT_RISK_UNIT_LOAD = 18` units. These are configured advising rules, not independently validated predictive cutoffs.
 
 ## GWA Computation Formula
 
@@ -449,28 +451,22 @@ The Rules Engine executes three core deterministic algorithms during student and
 
 **Decision Table for Risk Classification**
 
-| Year Level | Failed Subjects | INC / DRP Count | GWA Condition (1-decimal) | Resulting Risk Level |
-|---|---:|---:|---|---|
-| Years 1–3 | 0 | 0 | Unavailable or `<= 3.0` | **LOW** |
-| Years 1–3 | 0 | 0 | `3.1` to `3.5` | **MEDIUM** |
-| Years 1–3 | 0 | `>= 1` (total deficiencies `< 3`) | `<= 3.5` | **MEDIUM** |
-| Years 1–3 | `1–2` | Any (total deficiencies `< 3`) | `<= 3.5` | **MEDIUM** |
-| Years 1–3 | `>= 3` OR total deficiencies `>= 3` | Any | Any | **HIGH** |
-| Years 1–3 | Any | Any | `>= 3.6` | **HIGH** |
-| Year 4 | Any | Total deficiencies `>= 1` | Any | **HIGH** |
-| Year 4 | 0 | 0 | `3.1` to `3.5` | **MEDIUM** |
-| Year 4 | 0 | 0 | `>= 3.6` | **HIGH** |
+| Failed Subjects | INC Count | DRP Count | Rounded GWA | Resulting Risk Level |
+|---:|---:|---:|---|---|
+| 0 | 0 | 0 | Unavailable or below `3.1` | **LOW** |
+| 0 | 0 | 0 | `3.1` or higher | **MEDIUM** |
+| 0 | At least 1 | Any | Any | **MEDIUM** |
+| 0 | 0 | At least 1 | Any | **MEDIUM** |
+| 1–2 | Any | Any | Any | **MEDIUM** |
+| At least 3 | Any | Any | Below `3.5` or unavailable | **MEDIUM** |
+| At least 3 | Any | Any | `3.5` or higher | **HIGH** |
 
 **Pseudocode (`RulesEngine::classifyRisk`)**
 
 ```text
-total_deficiencies = failed_subjects + inc_count + drop_count
 norm_gwa = round(GWA, 1) if GWA is available else null
 
-if (year_level == 4 AND total_deficiencies >= 1)
-   OR failed_subjects >= 3
-   OR total_deficiencies >= 3
-   OR (norm_gwa is available AND norm_gwa >= 3.6):
+if failed_subjects >= 3 AND norm_gwa is available AND norm_gwa >= 3.5:
     return HIGH
 
 if failed_subjects >= 1
@@ -482,20 +478,7 @@ if failed_subjects >= 1
 return LOW
 ```
 
-**Flow (Figure 4.4)**
-
-```text
-Start
-  -> Count failed, INC, and DRP subjects; obtain one-decimal GWA
-  -> Year 4 with >= 1 deficiency, failed >= 3, total deficiencies >= 3, or GWA >= 3.6?
-       Yes -> HIGH RISK (18-unit cap)
-       No  -> Any deficiency or GWA >= 3.1?
-                 Yes -> MEDIUM RISK
-                 No  -> LOW RISK
-  -> Traverse prerequisite chains and validate the term unit-load cap
-  -> Display classification, reasons, and advising recommendations
-End
-```
+The classification is independent of year level. A separate advising-status function identifies Year 4 students with one or more failed subjects as needing a back subject or summer class. INC/DRP status is also displayed separately.
 
 ### Expected Risk Classification Test Scenarios
 
@@ -509,12 +492,16 @@ Table 7 defines functional test scenarios for risk classification, prerequisite 
 | **TC-02** | Academic Warning boundary | `Year=2`, `GWA=3.1`, `Failed=0`, `INC=0`, `DRP=0` | `MEDIUM` risk |
 | **TC-03** | Choke-point INC warning | `Year=2`, `GWA=2.4`, `Failed=0`, `INC=1`, `DRP=0` | `MEDIUM` risk; INC warning and explanatory reason |
 | **TC-04** | Dropped-subject warning | `Year=1`, `GWA=2.6`, `Failed=0`, `INC=0`, `DRP=1` | `MEDIUM` risk; DRP warning and explanatory reason |
-| **TC-05** | Cumulative deficiencies | `Year=2`, `GWA=2.9`, `Failed=1`, `INC=1`, `DRP=1` | `HIGH` risk from three combined deficiencies |
-| **TC-06** | Graduating Year 4 deficiency | `Year=4`, `GWA=2.3`, `Failed=1`, `INC=0`, `DRP=0` | `HIGH` risk; back-subject/summer-class status |
-| **TC-07** | Severe GWA threshold | `Year=3`, `GWA=3.6`, `Failed=0`, `INC=0`, `DRP=0` | `HIGH` risk; high-risk unit cap |
+| **TC-05** | Combined failed, INC, and DRP records | `Year=2`, `GWA=2.9`, `Failed=1`, `INC=1`, `DRP=1` | `MEDIUM` risk; deficiency types remain distinct |
+| **TC-06** | Year 4 with one failed subject | `Year=4`, `GWA=2.3`, `Failed=1`, `INC=0`, `DRP=0` | `MEDIUM` risk plus “Needs Back Subject / Summer Class” advisory |
+| **TC-07** | High GWA without failed subjects | `Year=3`, `GWA=3.6`, `Failed=0`, `INC=0`, `DRP=0` | `MEDIUM` risk; Academic Standing is “At Risk” |
+| **TC-07A** | GWA 3.55 rounding boundary | `Year=3`, `GWA=3.55`, no deficiencies | Rounds to 3.6; `MEDIUM` risk because the HIGH failed-subject condition is not met |
+| **TC-07B** | Both HIGH conditions met | `Year=3`, `GWA=3.5`, `Failed=3`, `INC=0`, `DRP=0` | `HIGH` risk |
+| **TC-07C** | Three failures below HIGH GWA threshold | `Year=3`, `GWA=3.4`, `Failed=3`, `INC=0`, `DRP=0` | `MEDIUM` risk |
+| **TC-07D** | Two failures with high GWA | `Year=3`, `GWA=3.8`, `Failed=2`, `INC=0`, `DRP=0` | `MEDIUM` risk |
 | **TC-08** | Multi-level prerequisite chain | Missing `CSC 02` through the prerequisite path to `CSP 15` | Reports the full upstream prerequisite chain |
 | **TC-09** | High-risk semester unit cap | `Year=3`, `HIGH` risk, `21` units | Overload warning; cap is `18` units |
-| **TC-10** | Advising intervention persistence | Submit an intervention with `status=FOLLOW_UP` | Record saved with GWA/risk snapshot; requires database integration test |
+| **TC-10** | Advising intervention persistence | Create, read, update, validate, and remove a test advising record in an isolated database | Comprehensive verification output reports the persistence operations completed |
 
 ## System Requirements
 
@@ -548,9 +535,9 @@ The implemented staff roles are `super_admin`, `program_head`, and `teacher`; st
 
 ## Respondents, Sampling, and Evaluation Plan
 
-The study population comprises eligible BSCS student respondents at Silay Institute, Incorporated. The researchers should obtain the current population size (N) from an authorized institutional source before calculating the target sample. Using Slovin’s formula at a 5% margin of error, `n = N / (1 + N × 0.05²)`. Round the result upward and document the actual population, response count, and any nonresponse. Simple random sampling should be used only if a complete eligible student list and genuinely random selection are available; otherwise, the sampling method must accurately describe how respondents were recruited.
+The planned student survey population is eligible BSCS students at Silay Institute, Incorporated. The study plan specified obtaining the official population size (N) and calculating a target sample using Slovin’s formula at a 5% margin of error: `n = N / (1 + N × 0.05²)`. However, the available research folder does not contain the official population count, a completed sample-size calculation, a student respondent list, or completed student questionnaires. The manuscript therefore does not claim that the planned student sampling was completed.
 
-At least three IT expert evaluators will be selected purposively from qualified Computer Science faculty or staff within the institution. They form a separate expert group and should not be counted as randomly selected students. The questionnaire will use a five-point response scale, with criteria for functional suitability, usability, reliability/performance, security/data integrity, and decision-support usefulness. Report item frequencies, respondent numbers, computed weighted means, and the specified verbal interpretations after collecting actual responses. No satisfaction rating or effectiveness claim is made in advance.
+The available folder contains three scanned IT expert/faculty consultation forms. The forms are treated as a separate preliminary consultation group. The available scans do not provide a complete respondent roster or enough information to verify every evaluator’s qualifications. The ratings are summarized descriptively only. They are not combined with student survey results, and no pooled weighted mean is reported. A future formal evaluation should document evaluator qualifications, respondent eligibility, the instrument, scoring, and administration procedure before reporting aggregate results.
 
 Functional tests should cover valid and invalid prerequisites, failed courses, INC/DROPPED records, authorized transfer-credit approval, exclusion of transferred grades from GWA, combined failed-subject/GWA risk boundaries, failed-subject retake recommendations, dependent-course prerequisite warnings, access-control failures, and report generation. Actual test outcomes, defects, and fixes belong in the results chapter rather than being reported as completed without test evidence.
 
@@ -566,7 +553,7 @@ This chapter interprets the available evidence for the Rule-Based Decision Suppo
 
 ## Functional Algorithm Verification Results
 
-The local verification harness (`scripts/test_rules_engine.php`) was run after the risk-boundary revisions. It checks deterministic risk classifications, INC/DRP warning status and explanations, Year 4 standing, GWA rounding boundaries, a representative multi-level prerequisite map, and regular/high-risk unit caps. These are in-process rule tests; they do not connect to MySQL or exercise the browser UI. The advising-record persistence case therefore remains an integration test and is not reported as passed.
+The targeted verification harness (`scripts/test_rules_engine.php`) checks deterministic risk classifications, INC/DRP warning status and explanations, Year 4 advising status, GWA rounding boundaries, a representative multi-level prerequisite map, and regular/high-risk unit caps. Its recorded output shows all named scenarios and supplementary assertions passing. The separate comprehensive verification output also records a database-backed advising-record persistence check, security-library checks, and local performance measurements. However, that comprehensive run is not fully passing: its exhaustive classification oracle reports 12,644 mismatches across 17,712 combinations, and one of eight seeded-student expectations fails. The Year 4 seeded case expects HIGH for one failed subject, while the current implementation returns MEDIUM and provides the separate back-subject advisory. These verifier expectations must be reconciled with the approved rule policy before the comprehensive suite can be treated as passed.
 
 **Table 8. Functional Algorithm Test Execution Results**
 
@@ -576,14 +563,17 @@ The local verification harness (`scripts/test_rules_engine.php`) was run after t
 | **TC-02** | Academic Warning boundary (`GWA=3.1`) | `MEDIUM` risk | `MEDIUM` risk | **PASSED** |
 | **TC-03** | INC mark (`INC=1`) | `MEDIUM` risk and INC alert explanation | `MEDIUM`; INC/Drop Alert status and INC explanation detected | **PASSED** |
 | **TC-04** | Dropped mark (`DRP=1`) | `MEDIUM` risk and DRP alert explanation | `MEDIUM`; INC/Drop Alert status and DRP explanation detected | **PASSED** |
-| **TC-05** | Combined deficiencies (`1 Failed + 1 INC + 1 DRP`) | `HIGH` risk | `HIGH`; combined-deficiency explanation detected | **PASSED** |
-| **TC-06** | Year 4 with one failed subject | `HIGH` risk and back-subject status | `HIGH`; “Needs Back Subject / Summer Class” status | **PASSED** |
-| **TC-07** | Severe GWA (`GWA=3.6`, no deficiencies) | `HIGH` risk | `HIGH` risk | **PASSED** |
+| **TC-05** | Combined deficiencies (`1 Failed + 1 INC + 1 DRP`) | `MEDIUM` risk | `MEDIUM`; separate deficiency explanation detected | **PASSED** |
+| **TC-06** | Year 4 with one failed subject | `MEDIUM` risk plus back-subject advisory | `MEDIUM`; “Needs Back Subject / Summer Class” status | **PASSED** |
+| **TC-07** | GWA `3.6` without failed subjects | `MEDIUM` risk | `MEDIUM` risk; Academic Standing is “At Risk” | **PASSED** |
+| **TC-07B** | Three failures and GWA `3.5` | `HIGH` risk | `HIGH` risk | **PASSED** |
+| **TC-07C** | Three failures and GWA `3.4` | `MEDIUM` risk | `MEDIUM` risk | **PASSED** |
+| **TC-07D** | Two failures and GWA `3.8` | `MEDIUM` risk | `MEDIUM` risk | **PASSED** |
 | **TC-08** | Multi-level prerequisite chain | Missing upstream courses are returned | Mock prerequisite map returned `CSC 02 → CSC 03 → CSC 04 → CSP 09 → CSP 10 → CSP 14` | **PASSED** |
 | **TC-09** | High-risk load (`21` units; cap `18`) | Overload warning with `3` excess units | Overload detected; message reports `21` against `18` and `3` excess units | **PASSED** |
 | **TC-10** | Advising intervention persistence | Saved record with GWA/risk snapshot | Not run; requires an isolated MySQL integration test | **NOT RUN** |
 
-Additional automated boundary checks confirmed that GWA `3.0` remains LOW/Good Standing, `3.05` rounds to `3.1` and MEDIUM, and `3.55` rounds to `3.6` and HIGH. The regular unit cap check (`27` units against `24`) also passed. Thus, the script’s rule-level assertions passed; this result is not a live-database or end-to-end pass rate and does not establish operational persistence or user-interface behavior.
+Additional automated boundary checks confirmed that GWA `3.0` remains LOW/Good Standing, `3.05` rounds to `3.1` and MEDIUM, and `3.55` rounds to `3.6` and MEDIUM when fewer than three failed subjects are present. The `3.5` HIGH-GWA boundary produces HIGH only when at least three failed subjects are also present. The regular unit-cap check (`27` units against `24`) also passed. The targeted test script’s named scenarios and supplementary assertions passed, but this does not establish browser-workflow correctness or production readiness.
 
 ## Summary of Available Questionnaire Results
 
@@ -591,7 +581,7 @@ Three questionnaire sets were identifiable from the scanned pages. Across the vi
 
 These responses indicate that the small group of reviewers generally viewed the proposed system design as suitable and feasible for academic advising. Neutral responses, including responses in security, reliability, and maintainability items, show that reviewers did not uniformly endorse every aspect. Because the questionnaire describes a proposed system and the scans do not include an independently verified item-level data file, this chapter does not report a pooled weighted mean or claim that the implemented system passed operational testing. The ratings are preliminary judgments of perceived design suitability.
 
-The respondent count visible in the folder is three. Some profile details are incomplete, and the scans do not establish the eligible population used for Slovin’s formula or confirm that the planned sample requirement was met. The results should therefore be read as limited expert/faculty consultation feedback, not as a representative survey of all eligible personnel.
+The respondent count visible in the available folder is three consultation forms. Some profile details are incomplete. No official eligible-student population count, completed Slovin sample calculation, or student survey dataset was available for verification. The results should therefore be read only as limited expert/faculty consultation feedback, not as a representative survey of BSCS students or all eligible personnel.
 
 ## Panel Verdict and Chapter Presentation
 
@@ -675,19 +665,12 @@ Future work should strengthen the evidence in a staged manner:
 8. Treat machine learning as a separate research question. If a predictive model is pursued, train and validate it on real, authorized historical data with independently defined outcome labels, appropriate privacy safeguards, class-specific metrics, and a held-out or prospective evaluation set. Compare it with the rule-based baseline and retain human review.
 9. Study transferability. Replicate the system in other academic programs or institutions only after mapping their rules and curriculum independently. Compare which components can be reused and which require local configuration.
 
-## Conclusion
+# Chapter VI: Summary, Conclusions, and Recommendations
 
-The three surviving consultation questionnaires show generally favorable preliminary perceptions of the proposed rule-based advising system, with “Agree” responses appearing most often and some neutral ratings in the available forms. One reviewer clearly recommended implementation. The available evaluator reference also indicates **“Approved with Minor Revisions,”** subject to completion of the requested documentary corrections and verification by the panel members. This evidence suggests that the concept is viewed as relevant to academic advising, while the neutral ratings and incomplete overall recommendations call for further review. The questionnaires do not establish operational correctness, security, reliability, usability in actual tasks, or improved student outcomes. The study’s contribution is therefore a locally grounded design for explainable academic decision support, with validation and governance work still needed before broad institutional reliance.
-
-## Recommendations
-
-Silay Institute should verify and approve the curriculum rules, prerequisite mappings, grade conversions, combined risk thresholds, and transfer-credit equivalencies before deployment, and assign responsibility for keeping them current. The Program Head should review the system’s explanations and confirm the underlying records before acting on recommendations. The institution should define access, correction, audit, backup, and retention procedures for student data. Researchers should complete independent functional tests and a consistent user evaluation, then conduct a longitudinal study before claiming that the system changes advising efficiency or student outcomes. Any machine-learning comparison should remain experimental until it is validated on real, authorized data.
-
-# Chapter VI: Summary, Conclusions, and Research Contributions
 
 ## Summary of the Study
 
-This study documents a web-based Rule-Based Decision Support System for academic monitoring and advising in the BSCS program of Silay Institute, Incorporated. Its objectives covered the encoded BSCS curriculum and prerequisite relationships; student and teacher grade workflows; auditing, reporting, and role-based staff access; explainable course-status and risk rules; failed-course retake recommendations; and advising and transfer-credit follow-up. The current implementation uses deterministic risk rules and does not include an operational predictive model. A local Rules Engine harness was executed for rule-level scenarios; MySQL persistence and full browser-workflow tests remain outstanding.
+This study documents a web-based Rule-Based Decision Support System for academic monitoring and advising in the BSCS program of Silay Institute, Incorporated. Its objectives covered the encoded BSCS curriculum and prerequisite relationships; student and teacher grade workflows; auditing, reporting, and role-based staff access; explainable course-status and risk rules; failed-course retake recommendations; and advising and transfer-credit follow-up. The current implementation uses deterministic risk rules and does not include an operational predictive model. The targeted Rules Engine script reports passing rule-level scenarios. The comprehensive verification output records advising-record persistence and security-library checks, but also reports unresolved classification-oracle mismatches and one seeded-student expectation failure. Full browser-workflow tests remain outstanding.
 
 The project documentation identifies Rapid Application Development, with requirements planning, user design, construction, and cutover. The implemented system uses PHP, a MySQL-compatible database, Bootstrap, and a deterministic rule engine. It models prerequisites as course dependencies and presents audit results, unmet requirements, GWA, risk explanations, failed-course retake recommendations, transfer-credit status, and advising history. Student and curriculum information is maintained through staff workflows, and teachers submit grades through their assigned workflows; there is no direct Registrar-system integration. The Python `ml/` directory and model assets have been removed, so the current system presents no Decision Tree predictions.
 
@@ -697,7 +680,7 @@ The questionnaire evidence consists of three scanned IT expert/faculty consultat
 
 The earlier chapters state objectives but do not specify a formal research hypothesis or null hypothesis. A statistical hypothesis therefore cannot be accepted or rejected from the evidence available. If the study’s intended expectation was that a rule-based advising tool would be viewed as relevant and suitable by academic or IT reviewers, the generally favorable questionnaire pattern offers preliminary support for that expectation. The small respondent group, proposal-focused questionnaire, and incomplete recommendation fields limit the strength of that support.
 
-The local harness confirms the tested deterministic rules for its specified inputs, but does not establish end-to-end correctness, advising efficiency, record protection under deployment conditions, prediction of academic risk, or changes in student progression. Those claims require database-backed integration tests, realistic usability and performance studies, documented security review, and longitudinal outcome evaluation. The current implementation contains no operational predictive model, so this study makes no machine-learning prediction claim.
+The targeted rule-test script reports passing results for its specified inputs. The separate comprehensive verification output is not fully passing because its classification oracle and one seeded-student expectation conflict with the current rule policy. Database-backed advising-record persistence and library-level security checks are recorded as completed in that run, but browser workflows, deployment security, and longitudinal student outcomes have not been established. The current implementation contains no operational predictive model, so this study makes no machine-learning prediction claim.
 
 ## Conclusions
 
@@ -712,3 +695,14 @@ Second, it contributes an integrated academic monitoring workflow rather than a 
 Third, it demonstrates a human-centered use of rule-based computing. The system presents reasons for a risk label and possible prerequisite effects while reserving final decisions for authorized academic personnel. This distinction is relevant to research on explainability, accountability, and appropriate human oversight in educational systems.
 
 Fourth, the study clarifies that deterministic rule matching tests implementation, while prediction requires independent outcomes and real data. The localized BSCS workflow also offers a baseline for replication and refinement, not evidence of generalized effectiveness.
+
+## Recommendations
+
+1. Reconcile the exhaustive verification script’s expected classification logic with the implemented policy: HIGH requires at least three failed subjects AND a rounded GWA of at least 3.5. INC and DRP remain separate MEDIUM-level warning triggers and do not count as failed subjects.
+2. Correct the seeded-student test expectation for a Year 4 student with one failed subject. The current implementation returns MEDIUM risk and a separate “Needs Back Subject / Summer Class” advisory.
+3. Rerun the targeted and comprehensive tests after updating the verifier. Preserve the complete output and report passing and failing cases separately.
+4. Complete browser-based workflow testing for authentication, role permissions, grade submission and correction, student audits, transfer-credit review, advising records, and printable reports.
+5. Complete and document the student sampling process only if the institution authorizes the survey. Record the official population, sample calculation, selection method, completed responses, and nonresponse.
+6. Verify the curriculum course count and prerequisite map against the institution-approved BSCS curriculum. Record the curriculum version and effective academic year.
+7. Verify every reference against its publisher record or full text. Correct missing DOI, volume, issue, page, or article-number details before final submission.
+8. Obtain final approval for the risk thresholds, unit-load caps, grade conversion, and transfer-credit rules before institutional use.
