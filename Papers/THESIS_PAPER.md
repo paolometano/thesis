@@ -480,6 +480,21 @@ return LOW
 
 The classification is independent of year level. A separate advising-status function identifies Year 4 students with one or more failed subjects as needing a back subject or summer class. INC/DRP status is also displayed separately.
 
+**Risk Classification Flow (Figure 4.4)**
+
+```text
+Start
+  -> Round GWA to one decimal when available
+  -> Are failed subjects >= 3 AND GWA >= 3.5?
+       Yes -> HIGH risk
+       No  -> Is there at least one failed subject, INC, DRP, or GWA >= 3.1?
+                 Yes -> MEDIUM risk
+                 No  -> LOW risk
+  -> Apply separate Year 4 back-subject/summer-class advisory when failed >= 1
+  -> Display risk reasons and advising recommendations
+End
+```
+
 ### Expected Risk Classification Test Scenarios
 
 Table 7 defines functional test scenarios for risk classification, prerequisite traversal, unit-load caps, and intervention persistence. Algorithm-only results can be reproduced with `php scripts/test_rules_engine.php`; database persistence and browser workflow checks require an isolated integration environment.
@@ -571,7 +586,7 @@ The targeted verification harness (`scripts/test_rules_engine.php`) checks deter
 | **TC-07D** | Two failures and GWA `3.8` | `MEDIUM` risk | `MEDIUM` risk | **PASSED** |
 | **TC-08** | Multi-level prerequisite chain | Missing upstream courses are returned | Mock prerequisite map returned `CSC 02 → CSC 03 → CSC 04 → CSP 09 → CSP 10 → CSP 14` | **PASSED** |
 | **TC-09** | High-risk load (`21` units; cap `18`) | Overload warning with `3` excess units | Overload detected; message reports `21` against `18` and `3` excess units | **PASSED** |
-| **TC-10** | Advising intervention persistence | Saved record with GWA/risk snapshot | Not run; requires an isolated MySQL integration test | **NOT RUN** |
+| **TC-10** | Advising intervention persistence | Create, read-back, update, validation, and cleanup | Comprehensive verification output reports these persistence operations completed | **COMPLETED IN COMPREHENSIVE RUN** |
 
 Additional automated boundary checks confirmed that GWA `3.0` remains LOW/Good Standing, `3.05` rounds to `3.1` and MEDIUM, and `3.55` rounds to `3.6` and MEDIUM when fewer than three failed subjects are present. The `3.5` HIGH-GWA boundary produces HIGH only when at least three failed subjects are also present. The regular unit-cap check (`27` units against `24`) also passed. The targeted test script’s named scenarios and supplementary assertions passed, but this does not establish browser-workflow correctness or production readiness.
 
