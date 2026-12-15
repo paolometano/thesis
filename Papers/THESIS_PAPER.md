@@ -59,7 +59,7 @@ The implemented application uses PHP 8.x, MySQL through PDO, Bootstrap, and XAMP
 - Chapter III: Theoretical Background
 - Chapter IV: Design and Methodology
 - Chapter V: Results and Discussion
-- Chapter VI: Summary, Conclusions, and Research Contributions
+- Chapter VI: Summary, Conclusions, and Recommendations
 
 ## List of Tables
 
@@ -497,7 +497,7 @@ End
 
 ### Expected Risk Classification Test Scenarios
 
-Table 7 defines functional test scenarios for risk classification, prerequisite traversal, unit-load caps, and intervention persistence. Algorithm-only results can be reproduced with `php scripts/test_rules_engine.php`; database persistence and browser workflow checks require an isolated integration environment.
+Table 7 defines functional test scenarios for risk classification, prerequisite traversal, unit-load caps, and intervention persistence. Algorithm-only results can be reproduced with `php scripts/test_rules_engine.php`. The comprehensive verification script also exercised database persistence in a local test environment. Browser workflow checks remain outstanding.
 
 **Table 7. Functional Algorithm Test Cases**
 
