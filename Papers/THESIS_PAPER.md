@@ -183,42 +183,6 @@ The literature on association-rule recommendations and explainable risk analysis
 
 The reviewed studies support prerequisite-aware planning, structured advising, and early identification of academic difficulty. Within this reviewed set, the combination of BSCS curriculum auditing, readable unmet-prerequisite remarks, deterministic risk explanations, failed-subject retake recommendations, transfer-credit review, and documented advising follow-up was not reported. This observation defines the specific integration gap addressed by the study, rather than establishing worldwide novelty. The system assists the BSCS Program Head in monitoring academic progress and reviewing advising recommendations within the BSCS curriculum of Silay Institute, Incorporated.
 
-## References
-
-Albulushi, A. R. (2024). A rule-based expert system for academic advising and guidance toward undergraduate students. *Scholars Journal of Economics, Business and Management, 11*(3), 74–77. https://doi.org/10.36347/sjebm.2024.v11i03.001
-
-Alghamdi, S., Sheta, O. E., & Adrees, M. (2022). A framework of prompting intelligent system for academic advising using recommendation system based on association rules. *IEEE ICEEE 2022*. https://doi.org/10.1109/ICEEE55327.2022.9772526
-
-Alhabashneh, O. (2021). Fuzzy-based adaptive framework for module advising expert system. *Annals of Emerging Technologies in Computing, 5*(1), 13–27. https://doi.org/10.33166/aetic.2021.01.002
-
-Al-Sulami, A., Al-Masre, M., & Al-Malki, N. (2023). Predicting at-risk students’ performance based on LMS activity using deep learning. *International Journal of Advanced Computer Science and Applications, 14*(6). https://doi.org/10.14569/IJACSA.2023.01406129
-
-Alwarthan, S., Aslam, N., & Khan, I. U. (2022). An explainable model for identifying at-risk student at higher education. *IEEE Access, 10*, 107649–107668. https://doi.org/10.1109/ACCESS.2022.3211070
-
-Chanaa, A., & El Faddouli, N. (2024). Prerequisites-based course recommendation: Recommending learning objects using concept prerequisites and metadata matching. *Smart Learning Environments, 11*, Article 16. https://doi.org/10.1186/s40561-024-00301-0
-
-Ghoneim, A. S. E., Salah ElDin, S. E. I., & Hassanein, M. S. (2021). Enhancing academic advising in credit hours system using DSS. *Future Computing and Informatics Journal, 6*(2), 97–110. https://doi.org/10.54623/fue.fcij.6.2.4
-
-Giarratano, J. C., & Riley, G. D. (2004). *Expert systems: Principles and programming* (4th ed.). Course Technology.
-
-Mary, T. A. C., & Rose, P. J. A. L. (2023). Ensemble machine learning model for university students’ risk prediction and assessment of cognitive learning outcomes. *International Journal of Information and Education Technology, 13*(6), 948–958. https://doi.org/10.18178/ijiet.2023.13.6.1891
-
-Méndez, G., Galárraga, L., Chiluiza, K., & Mendoza, P. (2023). Impressions and strategies of academic advisors when using a grade prediction tool during term planning. *Proceedings of the 2023 CHI Conference on Human Factors in Computing Systems*. https://doi.org/10.1145/3544548.3581575
-
-Ortega, J. H. J. C., Lagman, A. C., De Angel, R. M., Alix, A. L., & Lagrazon, P. G. G. (2023). Analysis of a rule-based suggestion platform for academic program completion using the Technology Acceptance Model. *IEEE HNICEM 2023*. https://doi.org/10.1109/HNICEM60674.2023.10589051
-
-Pecuchová, J., & Drlik, M. (2023). Predicting students at risk of early dropping out from course using ensemble classification methods. *Procedia Computer Science, 225*, 3223–3232.
-
-Reyes, J., Ferrer, R. W., Epan, R. J., Villapando, M. A. L., Carse, M. G. F., & Garcia, A. M. B. (2025). Identifying academically at-risk student using predictive analysis model. *International Journal of Computer Applications, 187*(23), 61–65. https://doi.org/10.5120/ijca2025925385
-
-Samaranayake, S., Gunawardena, A. D. A., & Meyer, R. R. (2023). An interactive decision support system for college degree planning. *Athens Journal of Education, 10*(1), 101–116. https://doi.org/10.30958/aje.10-1-6
-
-Shatnawi, R., Althebyan, Q., Ghaleb, B., & Al-Maolegi, M. (2021). A student advising system using association rule mining. *International Journal of Web-Based Learning and Teaching Technologies, 16*(3), 65–78. https://doi.org/10.4018/IJWLTT.20210501.oa5
-
-Sun, J., Mei, S., Yuan, K., Jiang, Y., & Cao, J. (2024). Prerequisite-enhanced category-aware graph neural networks for course recommendation. *ACM Transactions on Knowledge Discovery from Data, 18*(5), 1–21.
-
-Wang, X., Cui, L., Bangash, M., Bilal, M., Rosales, L., & Chaudhry, W. (2022). A machine learning-based course enrollment recommender system. *Proceedings of the 14th International Conference on Computer Supported Education*, 436–443. https://doi.org/10.5220/0011109100003182
-
 # Chapter III: Theoretical Background
 
 ## Rule-Based Decision Theory
@@ -746,3 +710,38 @@ Fourth, the study clarifies that deterministic rule matching tests implementatio
 9. **Study academic impact in future work.** With institutional approval and privacy safeguards, evaluate whether use of the system improves early identification and follow-up of academic issues. Use independently defined outcomes and an appropriate comparison or longitudinal design.
 10. **Treat predictive modeling as separate future research.** If a predictive model is developed, train and validate it using real, authorized historical records and independent outcome labels. Compare it with the deterministic Rules Engine and report appropriate metrics. Do not claim predictive accuracy from the current rule-based tests.
 
+## References
+
+Albulushi, A. R. (2024). A rule-based expert system for academic advising and guidance toward undergraduate students. *Scholars Journal of Economics, Business and Management, 11*(3), 74–77. https://doi.org/10.36347/sjebm.2024.v11i03.001
+
+Alghamdi, S., Sheta, O. E., & Adrees, M. (2022). A framework of prompting intelligent system for academic advising using recommendation system based on association rules. *IEEE ICEEE 2022*. https://doi.org/10.1109/ICEEE55327.2022.9772526
+
+Alhabashneh, O. (2021). Fuzzy-based adaptive framework for module advising expert system. *Annals of Emerging Technologies in Computing, 5*(1), 13–27. https://doi.org/10.33166/aetic.2021.01.002
+
+Al-Sulami, A., Al-Masre, M., & Al-Malki, N. (2023). Predicting at-risk students’ performance based on LMS activity using deep learning. *International Journal of Advanced Computer Science and Applications, 14*(6). https://doi.org/10.14569/IJACSA.2023.01406129
+
+Alwarthan, S., Aslam, N., & Khan, I. U. (2022). An explainable model for identifying at-risk student at higher education. *IEEE Access, 10*, 107649–107668. https://doi.org/10.1109/ACCESS.2022.3211070
+
+Chanaa, A., & El Faddouli, N. (2024). Prerequisites-based course recommendation: Recommending learning objects using concept prerequisites and metadata matching. *Smart Learning Environments, 11*, Article 16. https://doi.org/10.1186/s40561-024-00301-0
+
+Ghoneim, A. S. E., Salah ElDin, S. E. I., & Hassanein, M. S. (2021). Enhancing academic advising in credit hours system using DSS. *Future Computing and Informatics Journal, 6*(2), 97–110. https://doi.org/10.54623/fue.fcij.6.2.4
+
+Giarratano, J. C., & Riley, G. D. (2004). *Expert systems: Principles and programming* (4th ed.). Course Technology.
+
+Mary, T. A. C., & Rose, P. J. A. L. (2023). Ensemble machine learning model for university students’ risk prediction and assessment of cognitive learning outcomes. *International Journal of Information and Education Technology, 13*(6), 948–958. https://doi.org/10.18178/ijiet.2023.13.6.1891
+
+Méndez, G., Galárraga, L., Chiluiza, K., & Mendoza, P. (2023). Impressions and strategies of academic advisors when using a grade prediction tool during term planning. *Proceedings of the 2023 CHI Conference on Human Factors in Computing Systems*. https://doi.org/10.1145/3544548.3581575
+
+Ortega, J. H. J. C., Lagman, A. C., De Angel, R. M., Alix, A. L., & Lagrazon, P. G. G. (2023). Analysis of a rule-based suggestion platform for academic program completion using the Technology Acceptance Model. *IEEE HNICEM 2023*. https://doi.org/10.1109/HNICEM60674.2023.10589051
+
+Pecuchová, J., & Drlik, M. (2023). Predicting students at risk of early dropping out from course using ensemble classification methods. *Procedia Computer Science, 225*, 3223–3232.
+
+Reyes, J., Ferrer, R. W., Epan, R. J., Villapando, M. A. L., Carse, M. G. F., & Garcia, A. M. B. (2025). Identifying academically at-risk student using predictive analysis model. *International Journal of Computer Applications, 187*(23), 61–65. https://doi.org/10.5120/ijca2025925385
+
+Samaranayake, S., Gunawardena, A. D. A., & Meyer, R. R. (2023). An interactive decision support system for college degree planning. *Athens Journal of Education, 10*(1), 101–116. https://doi.org/10.30958/aje.10-1-6
+
+Shatnawi, R., Althebyan, Q., Ghaleb, B., & Al-Maolegi, M. (2021). A student advising system using association rule mining. *International Journal of Web-Based Learning and Teaching Technologies, 16*(3), 65–78. https://doi.org/10.4018/IJWLTT.20210501.oa5
+
+Sun, J., Mei, S., Yuan, K., Jiang, Y., & Cao, J. (2024). Prerequisite-enhanced category-aware graph neural networks for course recommendation. *ACM Transactions on Knowledge Discovery from Data, 18*(5), 1–21.
+
+Wang, X., Cui, L., Bangash, M., Bilal, M., Rosales, L., & Chaudhry, W. (2022). A machine learning-based course enrollment recommender system. *Proceedings of the 14th International Conference on Computer Supported Education*, 436–443. https://doi.org/10.5220/0011109100003182
