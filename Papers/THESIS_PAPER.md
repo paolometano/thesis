@@ -50,7 +50,7 @@ This study documents a web-based Rule-Based Decision Support System for academic
 
 The system evaluates student records against the encoded BSCS curriculum. Numeric raw grades are converted to GPE; grades of 75 or higher pass, while grades below 75 fail. INC and DRP are handled as special nonnumeric grade records. An ungraded course is shown as ELIGIBLE, with unmet prerequisites listed as advisory information. Other functions include combined-condition risk classification, failed-course retake recommendations, section monitoring, approved transfer-credit handling, advising history, teacher referrals, and teacher grade-submission and correction workflows. Audit reports are rendered as printable HTML; a user can print or save them as PDF through the browser.
 
-The implemented application uses PHP 8.x, MySQL through PDO, Bootstrap, and XAMPP as a local development environment. The Rules Engine is the sole source of academic risk classifications in the current application. The Python `ml/` directory containing the prediction script and trained model assets has been removed. Although a PHP bridge remains in the source, it cannot produce predictions without those assets, and the application does not display a Decision Tree comparison. The manuscript reports limited consultation-form information in Chapter V; it does not claim that those responses establish operational accuracy or predictive performance.
+The implemented application uses PHP 8.x, MySQL through PDO, Bootstrap, and XAMPP as a local development environment. The Rules Engine is the sole source of academic risk classifications in the current application. The application does not implement or display a Decision Tree comparison. The manuscript reports limited consultation-form information in Chapter V; it does not claim that those responses establish operational accuracy or predictive performance.
 
 ## Table of Contents
 
@@ -91,7 +91,7 @@ The BSCS Academic Advising System is a web-based rule-based decision support sys
 
 The application uses PHP 8.x, MySQL, PHP PDO, Bootstrap, HTML, CSS, and JavaScript. The Rules Engine evaluates course records and prerequisite relationships. A course without a grade remains ELIGIBLE in the audit; any unmet prerequisites are displayed as advisory information and do not change that status. The engine classifies risk using the combined failed-subject and GWA conditions, with separate INC/DRP warnings, as defined in Chapter III. Advising recommendations summarize progress, failed courses, failed choke-point courses, unmet prerequisites, and pending transfer credits. Section audits use batch data loading.
 
-The current implementation does not include an operational predictive model. The Python `ml/` directory containing the prediction script and trained model assets has been removed, so risk classifications are produced only by the deterministic Rules Engine. No Decision Tree predictions or predictive-performance results are reported in this study.
+The current implementation does not include an operational predictive model. Risk classifications are produced only by the deterministic Rules Engine. No Decision Tree predictions or predictive-performance results are reported in this study.
 
 ## General Objective
 
@@ -133,7 +133,7 @@ The study documents the implemented web-based academic monitoring and decision-s
 
 ## Limitations of the Study
 
-The system depends on the accuracy of records entered through staff workflows and on the correctness of the encoded curriculum and prerequisite relationships. Its academic monitoring and advising functions are limited to the configured BSCS records. It does not integrate directly with the Registrar’s or another external student information system, and teacher advising requests do not use a separate notification service. Approved transfer credits count as passed for prerequisites and earned units but are excluded from GWA; pending or rejected credits do not satisfy prerequisites. The current application does not provide predictive modeling: the Python `ml/` directory and its model assets have been removed. A PHP bridge remains in the source, but it is unavailable without those assets; the Rules Engine alone determines risk classifications.
+The system depends on the accuracy of records entered through staff workflows and on the correctness of the encoded curriculum and prerequisite relationships. Its academic monitoring and advising functions are limited to the configured BSCS records. It does not integrate directly with the Registrar’s or another external student information system, and teacher advising requests do not use a separate notification service. Approved transfer credits count as passed for prerequisites and earned units but are excluded from GWA; pending or rejected credits do not satisfy prerequisites. The current application does not provide predictive modeling; the Rules Engine alone determines risk classifications.
 
 ## Definition of Terms
 
@@ -588,7 +588,7 @@ Functional tests should cover valid and invalid prerequisites, failed courses, I
 
 ## Predictive Modeling Scope and Reporting Limitations
 
-The Python `ml/` directory containing the prediction script and trained model assets has been removed. A PHP integration bridge remains in the source, but the required assets are unavailable; consequently, the current application produces no Decision Tree predictions and includes no predictive-model comparison. The Rules Engine remains the sole source of risk classifications. This study reports no model accuracy, precision, recall, F1 score, or other predictive-performance metric. If a predictive model is pursued in future work, it should be trained and evaluated using real, authorized records with independently defined outcomes; agreement with synthetic labels derived from the Rules Engine would not establish predictive validity.
+The current application produces no Decision Tree predictions and includes no predictive-model comparison. The Rules Engine remains the sole source of risk classifications. This study reports no model accuracy, precision, recall, F1 score, or other predictive-performance metric. If a predictive model is pursued in future work, it should be trained and evaluated using real, authorized records with independently defined outcomes; agreement with synthetic labels derived from the Rules Engine would not establish predictive validity.
 
 # Chapter V: Results and Discussion
 
@@ -694,7 +694,7 @@ The surviving evidence has several limitations that affect how the results can b
 4. **Incomplete current integration evidence.** The CI test run does not execute TC-10 because it requires an isolated MySQL environment. A saved local comprehensive log reports persistence, security, and performance checks, but its seeded Year 4 result conflicts with the current verifier source. Regenerate and review that log before relying on those results. Browser workflows, repeated-session reliability, and subsequent academic outcomes remain unverified.
 5. **Single-program, single-institution scope.** The rules and curriculum reflect the BSCS program at Silay Institute. Different institutions may use different curricula, grading scales, prerequisite exceptions, and advising practices. The findings cannot be generalized to other programs or institutions without adaptation and evaluation.
 6. **Dependence on encoded data and configured rules.** Missing, outdated, or incorrect student records and curriculum mappings can change audit results. This limitation may lead to false risk flags or missed prerequisite requirements regardless of whether the software executes the programmed conditions correctly.
-7. **Staff-managed records and no operational predictive model.** Student and curriculum information is maintained through staff workflows, and teachers submit grades through their assigned teaching workflows; direct integration with the Registrar’s information system is not part of the system. The Python `ml/` directory and its prediction assets have been removed. Although a PHP bridge remains in source, it cannot produce predictions without those assets. Risk classifications therefore come only from the deterministic Rules Engine, and no predictive value is evaluated.
+7. **Staff-managed records and no operational predictive model.** Student and curriculum information is maintained through staff workflows, and teachers submit grades through their assigned teaching workflows; direct integration with the Registrar’s information system is not part of the system. Risk classifications come only from the deterministic Rules Engine, and no predictive value is evaluated.
 
 ## Future Research and Specific Recommendations
 
