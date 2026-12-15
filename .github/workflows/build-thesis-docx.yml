@@ -1,0 +1,39 @@
+name: Build corrected thesis DOCX
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "Papers/*.docx"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-docx:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install DOCX dependency
+        run: python -m pip install python-docx
+      - name: Generate corrected thesis document
+        run: python scripts/build_thesis_docx.py
+      - name: Commit generated DOCX
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Papers/A_Rule_Based_Decision_Support_System_for_Student_Academic_Advising_Corrected.docx
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate corrected thesis DOCX from Markdown"
+            git push origin main
+          fi
