@@ -141,13 +141,13 @@ separate server-side role checks.
 
 The rule engine is explainable because each result can be traced to stored academic conditions.
 
-Risk classification uses the failed/INC/DRP counts, the year level, and the configured GWA thresholds (any one condition in a rule is sufficient):
+Risk classification follows the current automated Rules Engine tests:
 
-- HIGH: Year 4 with at least 1 failed, INC, or dropped subject; any year with at least 3 failed subjects or at least 3 combined failed/INC/dropped subjects; or any year with a one-decimal GWA of at least 3.6.
-- MEDIUM (when HIGH does not apply): at least 1 failed, INC, or dropped subject, or a one-decimal GWA of at least 3.1.
-- LOW: neither the MEDIUM nor HIGH condition is met.
+- HIGH: at least 3 failed subjects AND a one-decimal GWA of at least 3.5.
+- MEDIUM (when HIGH does not apply): 1–2 failed subjects, at least one INC or DRP record, or a one-decimal GWA of at least 3.1.
+- LOW: none of the MEDIUM or HIGH conditions apply.
 
-For example, a Year 4 student with one failed subject is HIGH regardless of GWA. For Years 1–3, 1–2 failed subjects are MEDIUM unless another HIGH condition applies; 3 or more failed subjects are HIGH. Year 4 back-subject/summer-class advice remains the prioritized academic-standing label.
+A high GWA alone does not trigger HIGH. Three failed subjects with a GWA below 3.5 remain MEDIUM. Failed, INC, and DRP counts remain distinct and are explained separately. Year 4 back-subject/summer-class advice is a separate advisory and does not change the risk tier.
 
 An ungraded course remains ELIGIBLE as a record status; missing prerequisites
 are shown separately as advising information and do not alter that status.
@@ -159,7 +159,7 @@ The system should show the reason when possible so the Program Head can review t
 Before a thesis demonstration:
 
 - Start Apache and MySQL in XAMPP.
-- Confirm database `rulebased_advising` exists.
+- Confirm database `advising` exists.
 - Confirm `config/app.php` matches the local MySQL credentials.
 - Confirm the assets load correctly.
 - For an existing multi-program installation, back up the database, review the
